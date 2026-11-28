@@ -157,7 +157,8 @@ test('an open fold is open again in the new panel, a closed one stays closed', (
   const scroller = { length: 1, top: 120, scrollTop(v) { if (v === undefined) return this.top; this.top = v; return this; } };
   old.closest = (sel) => (String(sel).indexOf('panel--scrollable') !== -1 ? scroller : (sel === 'form' ? fakeForm(5) : emptySet()));
   const state = old.uiState();
-  assert.deepStrictEqual(state.folds, ['passed']);
+  // Copied into this realm: an array made inside the vm context has another Array prototype
+  assert.deepStrictEqual(Array.from(state.folds), ['passed']);
 
   const newFolds = [fold('passed', false), fold('other', false)];
   const fresh = withFolds(fakeElement({}), newFolds);
