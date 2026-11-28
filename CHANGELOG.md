@@ -6,6 +6,8 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-11-28
+
 ### Changed
 
 - The canonical page picker shows each page with its path ("Pottery (/courses/pottery)"), so pages with the same
