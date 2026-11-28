@@ -170,6 +170,11 @@ const proto = {
     fresh.nodes.forEach((n) => { n.parentNode = parent; });
     parent.children.splice(at, 1, ...fresh.nodes);
     old.parentNode = null;
+    // The content area jumps to the top when its content is swapped out, as a browser's does when the content
+    // briefly gets shorter
+    for (let p = parent; p; p = p.parentNode) {
+      if (hasClass(p, 'cms-content-fields')) p.scroll = 0;
+    }
     return this;
   },
 };
@@ -255,7 +260,6 @@ test('after an ignore, the fold the editor opened is open in the new panel, and 
   const call = calls[calls.length - 1];
   assert.ok(call && call.done, 'the request was sent');
   assert.strictEqual(call.opts.data.ID, '5');
-  scroller.scroll = 0;
   call.done({ panel: markup });
 
   const fresh = holder.children.filter((n) => hasClass(n, 'seo-checks'));
