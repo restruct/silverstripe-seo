@@ -111,6 +111,22 @@ class SeoChecksPanelTest extends ChecksTestCase
         $this->assertStringContainsString('Ignored by', $html);
     }
 
+    public function testGroupHeadingsAreH2WithASizeThatFitsThePanel(): void
+    {
+        # Review finding after 0.8.1: h2, not h4, for the group subheadings ("Content", "Not checked")
+        $page = $this->page(['HideH1' => true, 'Content' => static::GOOD_TEXT . '<p>TODO</p>']);
+        CheckRunner::singleton()->checkPage($page, Security::getCurrentUser());
+        $html = (string) $this->panel($page)->FieldHolder();
+        $this->assertMatchesRegularExpression('#<h2 class="seo-checks__group-title">\s*Content\s*</h2>#', $html);
+        $this->assertStringNotContainsString('<h4 class="seo-checks__group-title"', $html);
+
+        # The admin's h2 is large: the panel sets its own size and margins
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/client/dist/css/seo-checks.css');
+        $this->assertSame(1, preg_match('#h2\.seo-checks__group-title\s*\{([^}]*)\}#', $css, $rule));
+        $this->assertMatchesRegularExpression('#font-size:\s*1rem#', $rule[1]);
+        $this->assertMatchesRegularExpression('#margin:#', $rule[1]);
+    }
+
     public function testTheFoldHasAStableKeySoItCanBeReopenedAfterARecheck(): void
     {
         $page = $this->page();
