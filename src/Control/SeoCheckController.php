@@ -169,7 +169,8 @@ class SeoCheckController extends AdminController
             'counts' => SeoCheckResult::countEntries($entries),
             'results' => $entries,
             # The panel's own markup (escaped results), so the browser does not rebuild it
-            'panel' => (string) SeoChecksField::create('SeoChecks', '', $page)->Field(),
+            # Marked as the endpoint's answer, so the script does not re-check it again on its own
+            'panel' => (string) SeoChecksField::create('SeoChecks', '', $page)->setFromEndpoint()->Field(),
         ]);
     }
 }

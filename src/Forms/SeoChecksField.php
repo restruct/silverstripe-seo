@@ -22,7 +22,9 @@ use SilverStripe\ORM\FieldType\DBField;
  *
  * Rendered on the server from the stored result, so it works without JavaScript. The script
  * (client/dist/js/seo-checks.js) adds the "re-check" and "ignore" buttons' behaviour, and re-checks after a save
- * and when the stored result is missing or out of date (`data-seo-stale="1"`): the render runs in its own request
+ * and when the stored result is missing or out of date (`data-seo-stale="1"`) on the panel that comes with the edit
+ * form (`data-seo-auto-recheck="1"`; a panel the endpoint returns never asks, see setFromEndpoint()): the render
+ * runs in its own request
  * to the CMS endpoint, never inside the form load or the save.
  *
  * Not a data field: nothing is read from it on save.
@@ -34,6 +36,11 @@ class SeoChecksField extends FormField
     protected SeoCheckResult|false|null $result = false;
 
     protected ?array $entries = null;
+
+    /**
+     * Rendered as the answer of the CMS endpoint (a re-check or an ignore) rather than with the edit form.
+     */
+    protected bool $fromEndpoint = false;
 
     public function __construct(string $name, ?string $title, protected SiteTree $page)
     {
@@ -75,6 +82,26 @@ class SeoChecksField extends FormField
     {
         $result = $this->getResult();
         return !$result || $result->isStale();
+    }
+
+    /**
+     * Marks the panel as the endpoint's answer: it then never asks the script for an automatic re-check. A page
+     * whose render fails stays stale (the cause may be gone next time), so a re-checked panel that asked again
+     * re-checked itself in a loop; it now shows the failure with the Re-check button until the editor clicks it
+     * or saves.
+     */
+    public function setFromEndpoint(bool $fromEndpoint = true): static
+    {
+        $this->fromEndpoint = $fromEndpoint;
+        return $this;
+    }
+
+    /**
+     * Whether the script should re-check as soon as the panel appears: stale, and come with the edit form.
+     */
+    public function getAutoRecheck(): bool
+    {
+        return !$this->fromEndpoint && $this->getStale();
     }
 
     public function getHasResult(): bool

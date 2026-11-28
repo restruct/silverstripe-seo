@@ -11,6 +11,10 @@
 // - The panel (.seo-checks) re-checks when the server says its stored result is missing or stale, after every
 //   form submit (a save that only changed blocks does not mark the page stale), and on the Re-check button.
 //   The endpoint answers with the panel's fresh markup, which replaces the old element.
+//   The automatic re-check runs at most once per page per load of the edit form: only the form's own panel asks
+//   for it (data-seo-auto-recheck="1"), never the endpoint's answer, and a flag on the form element stops it
+//   even if the server kept asking. A page whose render fails stays stale, and without this the answer
+//   re-checked itself in a loop; the failure now stays shown with the Re-check button.
 // - The icon controls of a finding (.seo-checks__tip) get the admin's Bootstrap tooltip; "About this check"
 //   (.seo-checks__about) opens the module's spec of the check in a Bootstrap modal, rendered by the CMS endpoint.
 //   Both are the admin's own Bootstrap 5 (tooltip.js is loaded by the admin, modal.js by this module's config),
@@ -46,9 +50,20 @@
     $('.cms-edit-form .seo-checks').entwine({
       onmatch: function () {
         this._super();
-        if (String(this.attr('data-seo-stale')) === '1') {
-          this.scheduleRecheck();
+        if (String(this.attr('data-seo-auto-recheck')) !== '1') {
+          return;
         }
+        // Once per page per form: the form element is new on every load of the page (and after a save), the
+        // panel is new after every re-check
+        var form = this.closest('form');
+        var key = 'seoAutoRechecked-' + String(form.length ? form.find(':input[name=ID]').val() : '');
+        if (form.length && form.data(key)) {
+          return;
+        }
+        if (form.length) {
+          form.data(key, true);
+        }
+        this.scheduleRecheck();
       },
 
       onunmatch: function () {
@@ -176,7 +191,7 @@
         }).done(function (response) {
           if (response && typeof response.panel === 'string') {
             // The server rendered and escaped this markup; it replaces the panel, and the new element matches
-            // this rule again (with data-seo-stale="0", so it does not re-check)
+            // this rule again (with data-seo-auto-recheck="0", so it does not re-check)
             self.replaceWith($($.parseHTML($.trim(response.panel))));
           } else {
             self.showFailure(self.message('data-msg-failed', 'Check failed (HTTP {status}).', {status: 200}), response);

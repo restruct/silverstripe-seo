@@ -6,6 +6,14 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A page whose draft render fails (a 500 from a missing block template, say) was re-checked about three times a
+  second while its edit form was open: the failed render keeps the result stale, and the panel the endpoint
+  returned asked for another automatic re-check. Only the panel that comes with the edit form asks now
+  (`data-seo-auto-recheck="1"`), and the script re-checks a page automatically at most once per load of the
+  form; the failure stays shown with the Re-check button until the editor clicks it or saves.
+
 ## [0.8.1] - 2026-11-28
 
 ### Changed

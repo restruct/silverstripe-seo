@@ -1,7 +1,9 @@
 <%-- The SEO checks panel. Server-rendered from the stored result, so it reads without JavaScript; the script
      replaces this element with a fresh copy from the CMS endpoint after a re-check or an ignore. Every value is
      escaped by the template (ArrayData strings are cast as Text). --%>
-<div class="seo-checks" data-seo-checks data-seo-stale="<% if $Stale %>1<% else %>0<% end_if %>"
+<%-- data-seo-stale says the result is out of date; data-seo-auto-recheck whether the script re-checks on its own,
+     which only the panel of the edit form does (never the endpoint's answer, or a failed render loops) --%>
+<div class="seo-checks" data-seo-checks data-seo-stale="<% if $Stale %>1<% else %>0<% end_if %>" data-seo-auto-recheck="<% if $AutoRecheck %>1<% else %>0<% end_if %>"
      data-recheck-url="$RecheckURL.ATT" data-ignore-url="$IgnoreURL.ATT"
      data-msg-checking="$MsgChecking.ATT" data-msg-not-started="$MsgNotStarted.ATT" data-msg-failed="$MsgFailed.ATT"
      data-msg-loading="$MsgLoading.ATT" data-msg-doc-failed="$MsgDocFailed.ATT" data-msg-doc-link="$MsgDocLink.ATT"
