@@ -90,15 +90,22 @@ class PanelControlsTest extends ChecksTestCase
         $this->assertStringNotContainsString('About this check', $fix[0]);
     }
 
-    public function testAProjectCheckLinksToItsOwnDocsWithoutTheDialog(): void
+    public function testAProjectCheckOpensTheDialogToo(): void
     {
+        # Product owner's call, 2026-11-28: the dialog for every registered check; the project's docsUrl() is a
+        # "More information" link inside it, no longer the icon's target
         CheckRunner::config()->merge('checks', ['custom-documented' => ['class' => SeoDocumentedTestCheck::class]]);
         $page = $this->page(['Title' => 'Draft of a page']);
         CheckRunner::singleton()->checkPage($page, Security::getCurrentUser());
 
-        $link = $this->tag($this->finding($this->panelHtml($page), 'custom-documented'), 'seo-checks__about');
-        $this->assertStringContainsString('href="https://docs.example.test/seo/custom-documented"', $link);
-        $this->assertStringNotContainsString('data-doc-url', $link);
+        $finding = $this->finding($this->panelHtml($page), 'custom-documented');
+        $control = $this->tag($finding, 'seo-checks__about');
+        $this->assertMatchesRegularExpression('#data-doc-url="[^"]*admin/seo-checks/doc\?check=custom-documented"#', $control);
+        $this->assertStringNotContainsString('docs.example.test', $control);
+        # A button, not a link: there is no published page to fall back on
+        $this->assertStringStartsWith('<button type="button"', $control);
+        $this->assertStringContainsString('aria-label="About this check"', $control);
+        $this->assertStringContainsString('data-bs-toggle="tooltip"', $control);
     }
 
     public function testTheLabelsAreTranslated(): void

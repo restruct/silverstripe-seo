@@ -293,13 +293,20 @@ class SeoCheckControllerTest extends FunctionalTest
         $this->assertSame(200, $this->getDoc('title-width')->getStatusCode(), 'control: an enabled one does');
     }
 
-    public function testAProjectCheckHasNoDocHere(): void
+    public function testAProjectCheckIsServedToo(): void
     {
-        # Its explanation is wherever its docsUrl() points; the module has no spec of it
+        # Opens in the CMS dialog like a module check (product owner's call, 2026-11-28); its docsUrl() is a
+        # link inside the dialog
         CheckRunner::config()->merge('checks', ['custom-documented' => ['class' => SeoDocumentedTestCheck::class]]);
         $this->logInWithPermission('ADMIN');
         $this->assertTrue(CheckRunner::singleton()->hasCheck('custom-documented'));
-        $this->assertSame(404, $this->getDoc('custom-documented')->getStatusCode());
+        $response = $this->getDoc('custom-documented');
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+        $data = json_decode((string) $response->getBody(), true);
+        $this->assertSame('custom-documented', $data['check']);
+        $this->assertSame(Convert::raw2xml('Title says "Draft"'), $data['title']);
+        $this->assertStringContainsString(Convert::raw2xml('Take "Draft" out of the title.'), $data['html']);
+        $this->assertStringContainsString('href="https://docs.example.test/seo/custom-documented"', $data['html']);
     }
 
     public function testNoRawHtmlOfTheSpecPassesThrough(): void
