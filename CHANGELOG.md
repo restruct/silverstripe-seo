@@ -6,6 +6,8 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-28
+
 ### Added
 
 - The canonical target as one field when restruct/silverstripe-namedlinkfield ^3.1 is installed (product
