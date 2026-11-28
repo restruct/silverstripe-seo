@@ -238,6 +238,7 @@ en:
     CanonicalInvalid: 'The canonical URL must start with https://, http:// or /.'
     CanonicalPage: 'Canonical page'
     CanonicalPageHelp: 'Only when this page duplicates another page of this site: choose the original. It takes precedence over the canonical URL below, and is used once it is published. Leave empty and the page points to itself.'
+    CanonicalTreeTitle: '{title} ({path})'
     CanonicalURL: 'Canonical URL'
     MetaRobotsNoCache: 'No cached copy in search engines (noarchive)'
     MetaRobotsNoFollow: 'Do not follow the links on this page (nofollow)'

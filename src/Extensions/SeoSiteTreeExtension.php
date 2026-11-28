@@ -124,6 +124,14 @@ class SeoSiteTreeExtension extends Extension
         'SEOFBdescription' => 'Text',
     ];
 
+    /**
+     * The canonical page picker's node labels ({@see SeoCanonicalTreeLabel()}) are HTML, escaped there.
+     */
+    private static array $casting = [
+        'SeoCanonicalTreeTitle' => 'Text',
+        'SeoCanonicalTreeLabel' => 'HTMLFragment',
+    ];
+
     private static array $has_one = [
         'OGImage' => Image::class,
         # A page of this site as the canonical, picked in the page tree; wins over CanonicalURL, which stays for
@@ -410,6 +418,10 @@ class SeoSiteTreeExtension extends Extension
             )->setName('SeoRobots')->setTitle(_t(__CLASS__ . '.RobotsHeader', 'Search engine indexing')),
             # A page of this site, picked in the tree: it follows the page when it is renamed or moved
             TreeDropdownField::create('CanonicalPageID', $page->fieldLabel('CanonicalPage'), SiteTree::class)
+                # Each page with its path, so pages with the same title (what the title-duplicate check sends
+                # editors here for) can be told apart. Not database fields: the search falls back to Title
+                ->setTitleField('SeoCanonicalTreeTitle')
+                ->setLabelField('SeoCanonicalTreeLabel')
                 # The page itself is its own canonical already
                 ->setDisableFunction(fn ($node) => $page->isInDB() && (int) $node->ID === (int) $page->ID)
                 ->setDescription(_t(
@@ -852,6 +864,36 @@ class SeoSiteTreeExtension extends Extension
 
         $page->extend('updateSeoCanonicalURL', $url, $request);
         return $url ?: null;
+    }
+
+    /**
+     * The page's path as the site links it ("/courses/pottery", "/" for the homepage), without the ?stage= of a
+     * draft reading mode: what tells two pages with the same title apart in the canonical page picker.
+     */
+    public function SeoCanonicalTreePath(): string
+    {
+        return (string) strtok((string) $this->getOwner()->Link(), '?') ?: '/';
+    }
+
+    /**
+     * Plain text for the picker's selected value and its search results: "Pottery (/courses/pottery)".
+     */
+    public function SeoCanonicalTreeTitle(): string
+    {
+        $page = $this->getOwner();
+        return _t(__CLASS__ . '.CanonicalTreeTitle', '{title} ({path})', [
+            'title' => (string) ($page->MenuTitle ?: $page->Title),
+            'path' => $this->SeoCanonicalTreePath(),
+        ]);
+    }
+
+    /**
+     * The picker's tree node: core's escaped tree title, then the path, escaped, in a span of its own.
+     */
+    public function SeoCanonicalTreeLabel(): string
+    {
+        return $this->getOwner()->getTreeTitle()
+            . ' <span class="seo-tree-path">' . Convert::raw2xml($this->SeoCanonicalTreePath()) . '</span>';
     }
 
     /**

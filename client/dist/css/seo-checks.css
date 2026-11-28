@@ -296,3 +296,10 @@
     cursor: pointer;
     color: #566b8d;
 }
+
+/* The path after each page in the canonical page picker */
+.seo-tree-path {
+    color: #566b8d;
+    font-size: .85em;
+    margin-left: 4px;
+}

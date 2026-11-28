@@ -249,7 +249,7 @@ class CoursePage extends Page
 - A page's canonical is its own URL, without query string except the parameters in
   `seo_canonical_query_params`.
 - An editor can point it elsewhere in two ways, on the SEO tab. **Canonical page** (has_one `CanonicalPage`,
-  picked in the page tree) is a page of this site: the canonical is that page's absolute link as published,
+  picked in the page tree, each page shown with its path) is a page of this site: the canonical is that page's absolute link as published,
   read when the page renders, so it follows a rename or a move. It takes precedence over **Canonical URL**, the
   free-text field, which stays for an original on another site. A picked page that is not published (any more)
   or no longer exists is passed over: the page falls back to the canonical it has without it (the canonical URL

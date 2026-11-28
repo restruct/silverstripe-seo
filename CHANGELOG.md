@@ -8,6 +8,9 @@ All notable changes to this module are documented here. The format follows
 
 ### Changed
 
+- The canonical page picker shows each page with its path ("Pottery (/courses/pottery)"), so pages with the same
+  title can be told apart; searching by title works as before.
+
 - Structured data actions on the SEO tab name a field as a quoted field instead of a capitalised label in the
   middle of the sentence: "Organisation: fill in the 'Logo' field under Settings > SEO." / "Organisatie: vul bij
   Instellingen > SEO het veld 'Logo' in." (several: "the 'X' and 'Y' fields" / "de velden 'X' en 'Y'"). The

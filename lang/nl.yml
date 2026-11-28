@@ -238,6 +238,7 @@ nl:
     CanonicalInvalid: 'De canonieke URL moet beginnen met https://, http:// of /.'
     CanonicalPage: 'Canonieke pagina'
     CanonicalPageHelp: 'Alleen als deze pagina een andere pagina van deze site dupliceert: kies het origineel. Gaat voor op de canonieke URL hieronder, en geldt zodra het origineel gepubliceerd is. Leeg laten en de pagina verwijst naar zichzelf.'
+    CanonicalTreeTitle: '{title} ({path})'
     CanonicalURL: 'Canonieke URL'
     MetaRobotsNoCache: 'Geen kopie in de cache van zoekmachines (noarchive)'
     MetaRobotsNoFollow: 'Links op deze pagina niet volgen (nofollow)'
