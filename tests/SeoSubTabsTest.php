@@ -4,6 +4,8 @@ namespace Restruct\Silverstripe\SEO\Tests;
 
 use Restruct\Silverstripe\SEO\Tests\Stub\SeoTestPage;
 use SilverStripe\Dev\SapphireTest;
+use SilverStripe\Forms\FieldList;
+use SilverStripe\Forms\Form;
 use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
 use SilverStripe\i18n\i18n;
@@ -113,7 +115,8 @@ class SeoSubTabsTest extends SapphireTest
         $this->assertSame('Root_SEO_Sections_Checks', $fields->fieldByName('Root.SEO.Sections.Checks')->ID());
         $this->assertSame('Root_SEO_Sections_Search', $fields->fieldByName('Root.SEO.Sections.Search')->ID());
         $this->assertSame('Root_SEO_Sections_StructuredData', $fields->fieldByName('Root.SEO.Sections.StructuredData')->ID());
-        # As rendered: the tab panes and the links to them
+        # As rendered: the tab panes and the links to them (in a form, which some of the fields need to render)
+        Form::create(null, 'Form', $fields, FieldList::create());
         $html = (string) $fields->fieldByName('Root.SEO.Sections')->FieldHolder();
         foreach (['Checks', 'Search', 'StructuredData'] as $section) {
             $this->assertStringContainsString('id="Root_SEO_Sections_' . $section . '"', $html, $section);
