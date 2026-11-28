@@ -37,7 +37,7 @@ class IgnoredInPassedListTest extends ChecksTestCase
      */
     private function passedList(string $html): string
     {
-        $this->assertSame(1, preg_match('#<details class="seo-checks__passed">.*?</details>#s', $html, $m), 'the passed list');
+        $this->assertSame(1, preg_match('#<details class="seo-checks__passed"[^>]*>.*?</details>#s', $html, $m), 'the passed list');
         return $m[0];
     }
 
