@@ -28,6 +28,9 @@ use SilverStripe\ORM\FieldType\DBField;
  * to the CMS endpoint, never inside the form load or the save.
  *
  * Not a data field: nothing is read from it on save.
+ *
+ * Its holder (SeoChecksField_holder.ss) fills the sub-tab, like a GridField: no label column and no max-width of
+ * the admin's form-group holder. The title is therefore not shown; the sub-tab's title names the panel.
  */
 class SeoChecksField extends FormField
 {
