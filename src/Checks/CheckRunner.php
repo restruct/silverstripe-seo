@@ -67,8 +67,8 @@ class CheckRunner
 
     /**
      * Where the spec of a module check is published; `%s` is the check id. Linked from the panel, so an
-     * explanation can be improved without a release. Only for the module's own checks: a project's check links
-     * to what its docsUrl() returns, or to nothing.
+     * explanation can be improved without a release. Only for the module's own checks: a project's check opens
+     * the CMS dialog only, with what its docsUrl() returns as a "More information" link in it.
      */
     private static string $docs_url = 'https://github.com/restruct/silverstripe-seo/blob/main/docs/checks/%s.md';
 
@@ -235,6 +235,75 @@ class CheckRunner
         }
         $file = dirname(__DIR__, 2) . '/docs/checks/' . $id . '.md';
         return is_file($file) ? $file : null;
+    }
+
+    /**
+     * The check's own docsUrl(), for the "More information" link in the "About this check" dialog; '' for an
+     * unknown id, a check without one, or a link that is not http(s) ({@see safeUrl()}). The module's published
+     * spec is not returned: the dialog shows that spec itself.
+     */
+    public function moreInfoUrl(string $id): string
+    {
+        $check = $this->getChecks()[$id] ?? null;
+        if (!$check instanceof Check || !method_exists($check, 'docsUrl')) {
+            return '';
+        }
+        return static::safeUrl((string) $check->docsUrl());
+    }
+
+    /**
+     * What the "For developers" fold of the dialog shows for a registered check without a spec of its own (a
+     * project's check): its class, the key it is registered under, and its config (severity, priority,
+     * thresholds), each value as text. Null for an unknown id.
+     *
+     * @return array{class: string, key: string, config: array<string, string>}|null
+     */
+    public function developerInfo(string $id): ?array
+    {
+        $check = $this->getChecks()[$id] ?? null;
+        if (!$check instanceof Check) {
+            return null;
+        }
+        $class = get_class($check);
+        # A check that implements Check directly has no config: the interface's own answers then
+        $values = method_exists($check, 'config')
+            ? (array) Config::inst()->get($class)
+            : ['group' => $check->group(), 'severity' => $check->severity(), 'priority' => $check->priority()];
+        # Extensions are not settings of the check
+        unset($values['extensions']);
+        $config = [];
+        foreach ($values as $name => $value) {
+            if (is_object($value)) {
+                continue;
+            }
+            $config[(string) $name] = match (true) {
+                is_bool($value) => $value ? 'true' : 'false',
+                $value === null => 'null',
+                is_array($value) => (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                default => (string) $value,
+            };
+        }
+        return [
+            'class' => $class,
+            'key' => 'checks.' . $id,
+            'config' => $config,
+        ];
+    }
+
+    /**
+     * $url when it is an absolute http or https URL with a host, else ''. For a link that comes from a check's
+     * docsUrl(): never a javascript:, data: or other scheme, a protocol-relative or a relative link.
+     */
+    public static function safeUrl(string $url): string
+    {
+        if ($url !== trim($url) || preg_match('/[\x00-\x20\x7f]/', $url)) {
+            return '';
+        }
+        $parts = parse_url($url);
+        if (!is_array($parts) || empty($parts['host'])) {
+            return '';
+        }
+        return in_array(strtolower((string) ($parts['scheme'] ?? '')), ['http', 'https'], true) ? $url : '';
     }
 
     /**

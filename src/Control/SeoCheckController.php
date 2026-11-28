@@ -13,6 +13,7 @@ use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Convert;
 use SilverStripe\Model\ArrayData;
+use SilverStripe\Model\List\ArrayList;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\Security;
@@ -29,12 +30,14 @@ use SilverStripe\Versioned\Versioned;
  * what is rendered. The checks render the draft as the member asking, and the answer holds the results and the
  * panel's own markup, never the rendered page.
  *
- * `admin/seo-checks/doc?check=<id>` answers the panel's "About this check" dialog with the module's own spec of
- * that check, rendered from docs/checks/<id>.md without any raw HTML ({@see DocMarkdown}). It only reads, so it
- * takes any method and no token; it needs CMS access (403), no rights on a page. The answer starts with the
- * check's explanation and how-to-fix advice for editors (translated); the spec itself, written for developers,
- * is added for ADMIN members only. The id must be a registered
- * module check ({@see CheckRunner::docFile()}), anything else is a 404; it is never used as a path.
+ * `admin/seo-checks/doc?check=<id>` answers the panel's "About this check" dialog for any registered, enabled
+ * check, the module's and a project's. It only reads, so it takes any method and no token; it needs CMS access
+ * (403), no rights on a page. The answer starts with the check's explanation (about()) and how-to-fix advice for
+ * editors (translated), and its own docsUrl() as a "More information" link (http and https only). The part
+ * for developers is added for ADMIN members only: a module check's spec, rendered from docs/checks/<id>.md
+ * without any raw HTML ({@see DocMarkdown}), or for a check without a spec its class and config
+ * ({@see CheckRunner::developerInfo()}). The id must be a registered, enabled check, anything else is a 404; it
+ * is only compared with the registered ids, never used as a path.
  */
 class SeoCheckController extends AdminController
 {
@@ -83,24 +86,40 @@ class SeoCheckController extends AdminController
             $this->jsonError(403);
         }
         $check = $request->getVar('check');
-        $file = is_string($check) ? CheckRunner::singleton()->docFile($check) : null;
-        if ($file === null) {
+        $runner = CheckRunner::singleton();
+        # Only ever compared with the registered, enabled ids; never used as a path
+        if (!is_string($check) || !$runner->hasCheck($check)) {
             $this->jsonError(404, _t(__CLASS__ . '.UnknownCheck', 'Unknown check.'));
         }
         $this->releaseSessionLock();
-        $runner = CheckRunner::singleton();
         $instance = $runner->getChecks()[$check];
-        # The spec is for developers (class names, config, thresholds): only admins get it, the others not at all
-        $spec = Permission::check('ADMIN')
+        # The module's spec of a module check; null for a project's check, whose fold is built from its config
+        $file = $runner->docFile($check);
+        # The developer part (class names, config, thresholds): only admins get it, the others not at all
+        $admin = Permission::check('ADMIN');
+        $spec = $admin && $file !== null
             ? DocMarkdown::create()->render((string) file_get_contents($file))
             : null;
+        $developer = $admin && $file === null ? $runner->developerInfo($check) : null;
         $html = ArrayData::create([
             # Plain strings, escaped by the template
             'About' => $runner->about($check),
             # The check's own general advice, the one the panel shows under "How to fix"
             'HowToFix' => $instance->howToFix(),
+            # The check's own docsUrl(), http(s) only; escaped for the attribute by the template
+            'MoreInfoURL' => $runner->moreInfoUrl($check),
             # Escaped by the renderer, with only its own tags
             'Spec' => $spec ? DBField::create_field('HTMLFragment', $spec['html']) : null,
+            # Plain strings, escaped by the template
+            'Developer' => $developer ? ArrayData::create([
+                'CheckClass' => $developer['class'],
+                'Key' => $developer['key'],
+                'Settings' => ArrayList::create(array_map(
+                    fn ($name, $value) => ArrayData::create(['Name' => $name, 'Value' => $value]),
+                    array_keys($developer['config']),
+                    array_values($developer['config'])
+                )),
+            ]) : null,
         ])->renderWith('Restruct\\Silverstripe\\SEO\\Control\\SeoCheckDoc');
         $this->getResponse()->addHeader('X-Content-Type-Options', 'nosniff');
         return $this->jsonSuccess(200, [

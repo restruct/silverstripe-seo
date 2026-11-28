@@ -203,8 +203,12 @@ en:
     Underscore: 'contains underscores (_); hyphens (-) separate words'
   Restruct\Silverstripe\SEO\Control\SeoCheckController:
     BadToken: 'The security token is missing or has expired. Reload the page and try again.'
+    DocClass: Class
+    DocConfig: Config
     DocDevelopers: 'For developers'
     DocHowToFix: 'How to fix'
+    DocMoreInfo: 'More information'
+    DocRegistered: 'Registered on CheckRunner as'
     NoPage: 'The page does not exist.'
     PostOnly: 'Only POST requests are accepted.'
     UnknownCheck: 'Unknown check.'

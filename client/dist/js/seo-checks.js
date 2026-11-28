@@ -17,10 +17,11 @@
 //   re-checked itself in a loop; the failure now stays shown with the Re-check button.
 //   Open folds (data-seo-fold) and the scroll position of the content area are carried over to the new panel.
 // - The icon controls of a finding (.seo-checks__tip) get the admin's Bootstrap tooltip; "About this check"
-//   (.seo-checks__about) opens the module's spec of the check in a Bootstrap modal, rendered by the CMS endpoint.
+//   (.seo-checks__about) opens the check's explanation in a Bootstrap modal, rendered by the CMS endpoint, for
+//   the module's checks and a project's alike; a project's docsUrl() is a link inside it.
 //   Both are the admin's own Bootstrap 5 (tooltip.js is loaded by the admin, modal.js by this module's config),
 //   used through their jQuery bridge. Without them the button keeps its native title and the link opens the
-//   published spec in a new tab.
+//   published spec in a new tab (a module check; a project's check has a button and no published spec).
 // - The preview (.seo-snippet) follows the Title, Meta title and Meta description fields on every keystroke,
 //   with the thresholds and width table the server put in data-seo-config.
 (function ($) {
@@ -287,8 +288,8 @@
       }
     });
 
-    // A module check's spec in a dialog; otherwise (a project's check, or no Bootstrap modal) the link opens the
-    // published spec in a new tab as it would without this script
+    // Every registered check in a dialog; without a Bootstrap modal the link of a module check opens the published
+    // spec in a new tab as it would without this script (a project's check has a button, which then does nothing)
     $('.cms-edit-form .seo-checks .seo-checks__about').entwine({
       onclick: function (e) {
         var url = this.attr('data-doc-url');

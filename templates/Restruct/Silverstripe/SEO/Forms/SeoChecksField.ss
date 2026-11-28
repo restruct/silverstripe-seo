@@ -43,13 +43,18 @@
                             <span class="seo-checks__badge seo-checks__badge--$Severity.ATT">$SeverityLabel</span>
                             <span class="seo-checks__priority">$PriorityLabel</span>
                             <strong class="seo-checks__title">$Title</strong>
-                            <%-- A link to the published spec, so it works without the script; with it, a module
-                                 check's spec opens in a dialog from data-doc-url --%>
+                            <%-- A link to the published spec, so it works without the script; with it, the dialog
+                                 opens from data-doc-url. A check without a published spec (a project's check) has
+                                 only the dialog, so its control is a button (product owner's call, 2026-11-28) --%>
                             <% if $Docs %><a href="$Docs.ATT" target="_blank" rel="noopener noreferrer"
                                class="font-icon-info-circled seo-checks__about seo-checks__tip"<% if $DocURL %> data-doc-url="$DocURL.ATT"<% end_if %>
                                data-bs-toggle="tooltip"
                                title="$AboutLabel.ATT"
-                               aria-label="$AboutLabel.ATT"></a><% end_if %>
+                               aria-label="$AboutLabel.ATT"></a><% else_if $DocURL %><button type="button"
+                               class="font-icon-info-circled seo-checks__about seo-checks__about--button seo-checks__tip" data-doc-url="$DocURL.ATT"
+                               data-bs-toggle="tooltip"
+                               title="$AboutLabel.ATT"
+                               aria-label="$AboutLabel.ATT"></button><% end_if %>
                         </div>
                         <p class="seo-checks__message">$Message</p>
                         <% if $Details.Count %>

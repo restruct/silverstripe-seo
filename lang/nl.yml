@@ -203,8 +203,12 @@ nl:
     Underscore: 'bevat lage streepjes (_); gewone streepjes (-) scheiden woorden'
   Restruct\Silverstripe\SEO\Control\SeoCheckController:
     BadToken: 'Het beveiligingstoken ontbreekt of is verlopen. Laad de pagina opnieuw en probeer het nog eens.'
+    DocClass: Klasse
+    DocConfig: Configuratie
     DocDevelopers: 'Voor ontwikkelaars'
     DocHowToFix: Oplossen
+    DocMoreInfo: 'Meer informatie'
+    DocRegistered: 'Geregistreerd op CheckRunner als'
     NoPage: 'De pagina bestaat niet.'
     PostOnly: 'Alleen POST-verzoeken worden geaccepteerd.'
     UnknownCheck: 'Onbekende controle.'

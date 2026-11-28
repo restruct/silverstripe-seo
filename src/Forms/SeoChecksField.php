@@ -318,6 +318,11 @@ class SeoChecksField extends FormField
     protected function entryData(array $entry): ArrayData
     {
         $ignoredBy = is_array($entry['ignoredBy'] ?? null) ? $entry['ignoredBy'] : null;
+        $id = (string) ($entry['id'] ?? '');
+        $runner = CheckRunner::singleton();
+        # The render entry is no registered check: no dialog for it
+        $registered = $id !== CheckRunner::RENDER_ENTRY && $runner->hasCheck($id);
+        $hasSpec = $registered && $runner->docFile($id) !== null;
         return ArrayData::create([
             'ID' => (string) ($entry['id'] ?? ''),
             # Says what was found: the fail title for a failure, the pass title for a pass
@@ -338,11 +343,13 @@ class SeoChecksField extends FormField
                 array_pad(array_values((array) ($entry['detailsHtml'] ?? [])), count((array) ($entry['details'] ?? [])), null)
             )),
             'HowToFix' => (string) ($entry['howToFix'] ?? ''),
-            'Docs' => (string) ($entry['docs'] ?? ''),
-            # The CMS endpoint that renders the spec in a dialog, for a module check only; the Docs link stays the
-            # fallback without the script, and the only link for a project's check
-            'DocURL' => CheckRunner::singleton()->docFile((string) ($entry['id'] ?? ''))
-                ? SeoCheckController::singleton()->Link('doc') . '?check=' . rawurlencode((string) $entry['id'])
+            # The published spec of a module check, the about icon's target without the script. Not for a project's
+            # check: its docsUrl() is the "More information" link inside the dialog (product owner's call,
+            # 2026-11-28). A stored result of a check that is no longer registered keeps its link. http(s) only
+            'Docs' => $hasSpec || !$registered ? CheckRunner::safeUrl((string) ($entry['docs'] ?? '')) : '',
+            # The CMS endpoint that renders the "About this check" dialog, for every registered check
+            'DocURL' => $registered
+                ? SeoChecksField::docLink($id)
                 : '',
             # Tooltip and aria-label of the icon controls, here so the template can escape them for an attribute
             'IgnoreLabel' => _t(__CLASS__ . '.Ignore', 'Ignore for this page'),
@@ -356,6 +363,14 @@ class SeoChecksField extends FormField
                 ? DBField::create_field('Datetime', $ignoredBy['date'])->Date()
                 : '',
         ]);
+    }
+
+    /**
+     * The CMS endpoint's "About this check" answer for a check id.
+     */
+    public static function docLink(string $id): string
+    {
+        return SeoCheckController::singleton()->Link('doc') . '?check=' . rawurlencode($id);
     }
 
     protected static function rank(string $value, string $axis): int

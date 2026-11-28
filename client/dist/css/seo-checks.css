@@ -84,6 +84,21 @@ h2.seo-checks__group-title {
     text-decoration: none;
 }
 
+/* The about control of a check without a published spec is a button: it looks like the icon link */
+.seo-checks__about--button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+
+/* The "More information" link of a check's own documentation, in the dialog */
+.seo-checks-doc__more {
+    margin-top: 12px;
+}
+
 .seo-checks__item--problem {
     border-left-color: #d40404;
 }

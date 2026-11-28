@@ -654,7 +654,8 @@ sharing**):
 - **About this check**: the info icon after a check's title opens a dialog inside the CMS, rendered on the server
   by `admin/seo-checks/doc?check=<id>`: what the check looks at and why it matters, in the editor's language, and
   the check's how-to-fix advice. Admins also get the check's spec (`docs/checks/<id>.md`, English) folded under
-  "For developers". Without JavaScript, and for a project's own check, the icon is a link to the published spec.
+  "For developers". A project's own check opens the same dialog (see [Configuration](#configuration)). Without
+  JavaScript the icon of a module check is a link to the published spec.
 - **Ignore for this page**: the icon button at the top right of a finding ignores a check where the page is fine
   as it is; it is stored with who and when and not counted. Ignored checks are listed in the folded list of
   passed checks ("18 checks OK, 2 ignored"), marked **Ignored**, each with an icon button to check it again.
@@ -776,12 +777,43 @@ check filter), `passTitle()` (defaults to the goal; override it when the goal is
 
 Build messages with `$this->_t(key, default, params)` rather than the global `_t()`: they are stored as key and
 parameters and translated when shown. Details are capped at `max_listed` (default 20, config on
-`AbstractCheck` or per check class), followed by "and N more". "About this check" links to this module's docs
-only for the module's own checks; a project's check links to whatever its `docsUrl()` returns (nothing by
-default), and only the module's own checks open in the CMS dialog. A check explains itself to editors in that
-dialog with `about()` (empty by default on `AbstractCheck`). `OrphanPageCheck.lists_children_classes` names holder classes whose template lists their children
+`AbstractCheck` or per check class), followed by "and N more". `OrphanPageCheck.lists_children_classes` names holder classes whose template lists their children
 (empty by default; a blog or news holder, say); an `updateIsOrphan(bool &$orphan, PageAnalysis $analysis)`
 extension hook decides other cases.
+
+"About this check" opens the CMS dialog for every registered, enabled check, a project's included. A check
+explains itself to editors there with `about()` (empty by default on `AbstractCheck`), followed by its
+`howToFix()`; a check with neither shows its title and fix text. Translate `about()` with the global `_t()`
+(it is shown at once, not stored), and give the Dutch in the project's `lang/nl.yml`:
+
+```php
+class MyCheck extends AbstractCheck
+{
+    private static string $id = 'my-check';
+
+    public function about(): string
+    {
+        return _t(__CLASS__ . '.About', 'Checks that the page names its opening hours, which visitors look for.');
+    }
+
+    # Optional: shown as a "More information" link in the dialog (new tab); only http and https links
+    public function docsUrl(): string
+    {
+        return 'https://docs.example.com/seo/my-check';
+    }
+}
+```
+
+```yaml
+nl:
+  App\Seo\MyCheck:
+    About: 'Controleert of de pagina de openingstijden noemt, waar bezoekers naar zoeken.'
+```
+
+Admins get a "For developers" fold: for a module check its spec (`docs/checks/<id>.md`), for a project's check
+its class, the key it is registered under and its config (severity, priority, thresholds). The module's published
+spec is linked only for the module's own checks; a project's `docsUrl()` is the link in the dialog, not the
+icon's target.
 
 Internal links are resolved from the database and the public folder, without HTTP requests: pages (an action
 after the page's path is accepted), files under assets (variants and converted variants included, via core's

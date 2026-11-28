@@ -6,6 +6,26 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+Planned as 0.10.0: a project's check changes how it is documented in the CMS.
+
+### Added
+
+- "About this check" opens the CMS dialog for a project's own check too: its `about()` and `howToFix()` for
+  editors (a check with neither shows its title and fix text), its `docsUrl()` as a "More information" link
+  inside the dialog (new tab, http and https only), and for admins a "For developers" fold with its class,
+  registry key and config (severity, priority, thresholds). The module's checks keep their spec there. The id
+  is checked against the registry: an unknown or disabled check is a 404. en, nl.
+- `CheckRunner::moreInfoUrl()`, `CheckRunner::developerInfo()` and `CheckRunner::safeUrl()`.
+
+### Changed
+
+- A project's check no longer links its about icon to its `docsUrl()`: the icon is a button that opens the
+  dialog, with the link inside it. A `docsUrl()` that is not an absolute http(s) URL is never linked, in the
+  dialog or the panel.
+- The checks panel fills its sub-tab: it has a holder of its own (`SeoChecksField_holder.ss`), without the
+  admin's empty label column and the field column's maximum width, as a GridField renders. The field's title
+  is no longer shown; the sub-tab's title names the panel.
+
 ## [0.9.0] - 2026-11-28
 
 ### Changed
