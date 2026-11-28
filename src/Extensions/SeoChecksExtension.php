@@ -14,8 +14,9 @@ use SilverStripe\Core\Extension;
 use SilverStripe\Forms\FieldList;
 
 /**
- * The SEO checks on a page: the panel and the search result preview at the top of the page's SEO tab
- * ({@see SeoSiteTreeExtension::$seo_tab}), and the upkeep of what the checks store.
+ * The SEO checks on a page: the panel on the SEO tab's "Checks" sub-tab and the search result preview at the top
+ * of its "Search and sharing" sub-tab ({@see SeoSiteTreeExtension::$seo_tab}), and the upkeep of what the checks
+ * store.
  *
  * - After a write the stored result is marked stale. Nothing is rendered during the write: the panel sees the
  *   stale flag on the next form load (the save response included) and the browser asks the CMS endpoint for a
@@ -40,20 +41,20 @@ class SeoChecksExtension extends Extension
         if ($page instanceof RedirectorPage) {
             return;
         }
-        # The page's SEO tab, made here when this extension runs before SeoSiteTreeExtension
-        $children = SeoSiteTreeExtension::findOrMakeSeoTab($fields, $page)->getChildren();
-
-        # At the top of the tab, before the fields: the preview, and above it the checks panel. Unshifted in
-        # reverse, so the order holds whether the fields are already on the tab or are added after
-        $children->unshift(SeoSnippetPreviewField::create(
+        # The page's SEO sub-tabs, made here when this extension runs before SeoSiteTreeExtension. The preview at
+        # the top of "Search and sharing", before the fields: unshifted, so the order holds whether the fields are
+        # already on the tab or are added after
+        $search = SeoSiteTreeExtension::findOrMakeSeoSection($fields, $page, SeoSiteTreeExtension::SECTION_SEARCH);
+        $search->getChildren()->unshift(SeoSnippetPreviewField::create(
             'SeoSnippetPreview',
             _t(__CLASS__ . '.PreviewTitle', 'Search result preview'),
             $page
         ));
         # Only for members who may edit the page: the stored results come from the render of whoever ran the
         # check last, and the endpoint refuses everyone else anyway
+        # The panel on "Checks", the first sub-tab, open when the SEO tab opens
         if ($page->canEdit()) {
-            $children->unshift(SeoChecksField::create(
+            SeoSiteTreeExtension::findOrMakeSeoSection($fields, $page, SeoSiteTreeExtension::SECTION_CHECKS)->push(SeoChecksField::create(
                 'SeoChecks',
                 _t(__CLASS__ . '.ChecksTitle', 'SEO checks'),
                 $page

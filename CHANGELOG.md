@@ -8,6 +8,14 @@ All notable changes to this module are documented here. The format follows
 
 ### Changed
 
+- The SEO tab is split into sub-tabs (a tab set `Sections` inside `seo_tab`): **Checks** (the checks panel,
+  first), **Search and sharing** (the search result preview and every field, canonical page and URL included)
+  and **Structured data** (the editor summary and the developers' fold; its heading is gone, the sub-tab's title
+  says it). A sub-tab with nothing in it is left out. `seo_tab`, `seo_hidden_fields` / `seo_readonly_fields`,
+  read-only fields on virtual pages, redirector pages and the Metadata toggle work as before. A project that
+  looked a field up as a direct child of the SEO tab finds it under `<seo_tab>.Sections.<sub-tab>` now.
+- A structured data action for a field in a sub-tab names the sub-tab too ("under SEO > Search and sharing on
+  this page").
 - The panel's group subheadings ("Indexing", "Title", ..., "Not checked") are h2 instead of h4, with the
   panel's own size.
 

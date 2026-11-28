@@ -104,6 +104,16 @@ class SeoSubTabsTest extends SapphireTest
         $this->assertNotNull($fields->fieldByName('Root.Search.Sections.Search')?->getChildren()->dataFieldByName('MetaTitle'));
     }
 
+    public function testAStructuredDataActionNamesTheSubTab(): void
+    {
+        # The WebPage's description is core's MetaDescription (labelled "Meta Description"), now on "Search and sharing"
+        $field = $this->savedPage()->getCMSFields()->fieldByName('Root.SEO.Sections.StructuredData')->getChildren()->fieldByName('SeoSchemaPreview');
+        $this->assertStringContainsString(
+            "Web page: fill in the &#039;Meta Description&#039; field under SEO &gt; Search and sharing on this page.",
+            (string) $field->getContent()
+        );
+    }
+
     public function testThePanelScriptMeasuresNoLayout(): void
     {
         # The panel and the preview can sit in a sub-tab that is hidden when the form loads. Entwine's onmatch

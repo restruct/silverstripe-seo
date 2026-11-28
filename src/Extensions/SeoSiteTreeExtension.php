@@ -105,6 +105,15 @@ class SeoSiteTreeExtension extends Extension
     ];
 
     /**
+     * The sub-tabs of the SEO tab, in their order: the checks panel, the preview and the fields, the structured
+     * data summary.
+     */
+    public const SECTION_CHECKS = 'Checks';
+    public const SECTION_SEARCH = 'Search';
+    public const SECTION_STRUCTURED_DATA = 'StructuredData';
+    protected const SECTIONS = [self::SECTION_CHECKS, self::SECTION_SEARCH, self::SECTION_STRUCTURED_DATA];
+
+    /**
      * Names a project may use in `seo_hidden_fields` / `seo_readonly_fields` for a field named after its column.
      */
     protected const FIELD_ALIASES = [
@@ -367,8 +376,9 @@ class SeoSiteTreeExtension extends Extension
             return;
         }
 
-        # Everything on a tab of its own; the checks panel and the preview are put at its top by SeoChecksExtension
-        $tab = static::findOrMakeSeoTab($fields, $page);
+        # Everything on a tab of its own, in sub-tabs (product owner's call, 2026-11-28): the fields on "Search and
+        # sharing", whose top the preview takes (SeoChecksExtension, which also puts the panel on "Checks")
+        $tab = static::findOrMakeSeoSection($fields, $page, static::SECTION_SEARCH);
 
         # Another module (kinglozzer/metatitle) may already add a field for the same column. SS6's insertBefore()
         # would replace that field with this one, or this one with that, depending on the extension order. Its
@@ -452,13 +462,10 @@ class SeoSiteTreeExtension extends Extension
 
         # Read-only, after everything editable: what the page would output as structured data, in an editor's
         # words, with the JSON-LD for admins. Not before the first save, when the page has no URL to build ids on
+        # On a sub-tab of its own, whose title says what the heading used to
         if ($page->isInDB() && $page->config()->get('seo_output_structured_data')) {
-            $tab->push(HeaderField::create(
-                'SeoSchemaHeader',
-                _t(__CLASS__ . '.SchemaHeader', 'Structured data'),
-                4
-            ));
-            $tab->push(LiteralField::create('SeoSchemaPreview', $this->schemaPreviewHtml($fields)));
+            static::findOrMakeSeoSection($fields, $page, static::SECTION_STRUCTURED_DATA)
+                ->push(LiteralField::create('SeoSchemaPreview', $this->schemaPreviewHtml($fields)));
         }
 
         if ($page instanceof VirtualPage) {
@@ -489,6 +496,46 @@ class SeoSiteTreeExtension extends Extension
             $parent->insertAfter('Main', $tab);
         }
         return $tab;
+    }
+
+    /**
+     * A sub-tab of the SEO tab, in the tab set "Sections" (`<seo_tab>.Sections.<section>`), created when first
+     * asked for and put in the order of {@see SECTIONS} whichever extension asks first; a sub-tab nobody asks for
+     * (the checks of an unsaved page) is never made.
+     */
+    public static function findOrMakeSeoSection(FieldList $fields, SiteTree $page, string $section): Tab
+    {
+        $outer = static::findOrMakeSeoTab($fields, $page);
+        $set = $outer->getChildren()->fieldByName('Sections');
+        if (!$set instanceof TabSet) {
+            $set = TabSet::create('Sections');
+            $outer->push($set);
+        }
+        $existing = $set->getChildren()->fieldByName($section);
+        if ($existing instanceof Tab) {
+            return $existing;
+        }
+        $tab = Tab::create($section, static::sectionTitle($section));
+        # Before the first sub-tab that comes after it in the fixed order
+        $order = array_flip(static::SECTIONS);
+        foreach ($set->getChildren() as $other) {
+            if (($order[$other->getName()] ?? 99) > ($order[$section] ?? 99)) {
+                $set->getChildren()->insertBefore($other->getName(), $tab);
+                return $tab;
+            }
+        }
+        $set->push($tab);
+        return $tab;
+    }
+
+    public static function sectionTitle(string $section): string
+    {
+        return match ($section) {
+            static::SECTION_CHECKS => _t(__CLASS__ . '.SectionChecks', 'Checks'),
+            static::SECTION_SEARCH => _t(__CLASS__ . '.SectionSearch', 'Search and sharing'),
+            static::SECTION_STRUCTURED_DATA => _t(__CLASS__ . '.SectionStructuredData', 'Structured data'),
+            default => $section,
+        };
     }
 
     /**

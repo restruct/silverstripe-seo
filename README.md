@@ -42,15 +42,23 @@ composer require restruct/silverstripe-seo
 vendor/bin/sake db:build --flush
 ```
 
-The fields appear in the page editor on a tab of their own, **SEO**, right after the Main tab: at the top the
-SEO checks panel, then the search result preview, then the fields (meta title, meta description, search engine
-indexing, canonical URL, sharing, and core's free-form custom meta tags last). Core's own MetaDescription and
-ExtraMeta move there too, and core's **Metadata** toggle below the content goes when that leaves it empty. The
+The fields appear in the page editor on a tab of their own, **SEO**, right after the Main tab, in three
+sub-tabs (a tab set named `Sections`, so the paths are `Root.SEO.Sections.Checks`, `.Search` and
+`.StructuredData`):
+
+- **Checks**: the SEO checks panel, first and open when the tab opens;
+- **Search and sharing**: the search result preview, then the fields (meta title, meta description, search
+  engine indexing, canonical page and URL, sharing, and core's free-form custom meta tags last);
+- **Structured data**: what search engines get from the page, for editors, and the JSON-LD for admins.
+
+A sub-tab with nothing in it is left out (an unsaved page has no checks and no structured data yet). Core's own
+MetaDescription and ExtraMeta move there too, and core's **Metadata** toggle below the content goes when that leaves it empty. The
 site-wide defaults are under **Settings > SEO**.
 
 ```yml
 SilverStripe\CMS\Model\SiteTree:
-  # Another tab (created after Main when it does not exist); meant to be a tab of its own
+  # Another tab (created after Main when it does not exist); meant to be a tab of its own. The sub-tabs are
+  # made inside it: <seo_tab>.Sections.Checks, .Search, .StructuredData
   seo_tab: 'Root.SEO'
   # Keep core's Metadata toggle even when empty: for a page class that looks it up after parent::getCMSFields()
   seo_remove_empty_metadata_toggle: true
@@ -589,7 +597,7 @@ applicantLocationRequirements & jobLocationType` is met by a location, or by bot
 
 `$page->getSchemaWarnings()` lists, per finding, a `code`: `missing-required` (the node was left out),
 `missing-recommended`, `method-not-allowed` (a map names something it may not call) and `type-not-registered`.
-The page editor shows them under **SEO > Structured data**, written for editors:
+The page editor shows them on the **SEO > Structured data** sub-tab, written for editors:
 
 - what search engines get from the page, one plain line per node ("Website: Google can show the site name above
   the search result.", "Job posting: ...");
@@ -631,7 +639,8 @@ The render is parsed once and shared by all checks; content checks read the cont
 `ContentNarrower.content_selectors` and its `updateContentSelectors` hook), minus what
 `ContentNarrower.ignore_selectors` and `data-content-ignore` mark; head checks read the full head.
 
-In the page editor, at the top of the **SEO** tab:
+In the page editor, on the **SEO** tab (the panel on **Checks**, the preview at the top of **Search and
+sharing**):
 
 - **SEO checks**: "1 problem, 2 warnings, 3 tips", then the failing checks per group (indexing, title,
   description, content, images, links, structured data, social, URL), each with its priority, the message,

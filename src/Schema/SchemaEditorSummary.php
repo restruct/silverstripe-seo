@@ -338,16 +338,24 @@ class SchemaEditorSummary
     }
 
     /**
-     * The title of the top-level tab that holds the field, '' when it is in none.
+     * The title of the tab that holds the field, '' when it is in none; with the sub-tab when the tab has a tab
+     * set of its own ("SEO > Search and sharing").
      */
     protected function tabTitle(?FieldList $fields, string $name): string
     {
         $root = $fields?->fieldByName('Root');
-        if (!$root instanceof TabSet) {
-            return '';
-        }
-        foreach ($root->Tabs() as $tab) {
+        return $root instanceof TabSet ? $this->tabPath($root, $name) : '';
+    }
+
+    protected function tabPath(TabSet $set, string $name): string
+    {
+        foreach ($set->Tabs() as $tab) {
             if ($tab instanceof Tab && $tab->getChildren()->dataFieldByName($name)) {
+                foreach ($tab->getChildren() as $child) {
+                    if ($child instanceof TabSet && ($inner = $this->tabPath($child, $name)) !== '') {
+                        return $tab->Title() . ' > ' . $inner;
+                    }
+                }
                 return (string) $tab->Title();
             }
         }

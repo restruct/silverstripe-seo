@@ -254,9 +254,11 @@ en:
     SEOFBdescription: 'Sharing description'
     SchemaActionsIntro: 'To make it more complete:'
     SchemaForDevelopers: 'For developers'
-    SchemaHeader: 'Structured data'
     SchemaPreviewFailed: 'The structured data could not be built: {message}'
     SchemaPreviewHelp: 'What search engines get from this page, after the last save. Information that misses something required is left out.'
+    SectionChecks: Checks
+    SectionSearch: 'Search and sharing'
+    SectionStructuredData: 'Structured data'
     SharingHeader: 'Social media and sharing'
     TabTitle: SEO
   Restruct\Silverstripe\SEO\Forms\SeoChecksField:

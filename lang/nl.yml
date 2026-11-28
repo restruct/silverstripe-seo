@@ -254,9 +254,11 @@ nl:
     SEOFBdescription: 'Deelbeschrijving'
     SchemaActionsIntro: 'Om het completer te maken:'
     SchemaForDevelopers: 'Voor ontwikkelaars'
-    SchemaHeader: 'Gestructureerde gegevens'
     SchemaPreviewFailed: 'De gestructureerde gegevens konden niet worden opgebouwd: {message}'
     SchemaPreviewHelp: 'Wat zoekmachines van deze pagina krijgen, na de laatste keer opslaan. Gegevens waarin iets verplichts ontbreekt, worden weggelaten.'
+    SectionChecks: 'SEO-controles'
+    SectionSearch: 'Zoekmachines en delen'
+    SectionStructuredData: 'Gestructureerde gegevens'
     SharingHeader: 'Social media en delen'
     TabTitle: SEO
   Restruct\Silverstripe\SEO\Forms\SeoChecksField:
