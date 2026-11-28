@@ -6,6 +6,14 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+Planned as 0.10.1.
+
+### Fixed
+
+- The folds the editor opened ("N checks OK") stay open after an ignore, an un-ignore or a re-check. Since
+  0.8.2 the state was captured, but restored on the old panel after it was replaced, where entwine no longer
+  calls the panel's methods; it is restored on the new panel now.
+
 ## [0.10.0] - 2026-11-28
 
 Planned as 0.10.0: a project's check changes how it is documented in the CMS.

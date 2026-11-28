@@ -232,7 +232,9 @@
             var state = self.uiState();
             var fresh = $($.parseHTML($.trim(response.panel)));
             self.replaceWith(fresh);
-            self.restoreUiState(fresh, state);
+            // Called on the new panel: once replaced, the old one is out of the edit form, and entwine calls a
+            // rule's method only on an element that matches the rule's selector, so on the old one it did nothing
+            fresh.restoreUiState(fresh, state);
           } else {
             self.showFailure(self.message('data-msg-failed', 'Check failed (HTTP {status}).', {status: 200}), response);
           }
