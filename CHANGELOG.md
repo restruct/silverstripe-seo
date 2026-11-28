@@ -13,6 +13,10 @@ Planned as 0.10.1.
 - The folds the editor opened ("N checks OK") stay open after an ignore, an un-ignore or a re-check. Since
   0.8.2 the state was captured, but restored on the old panel after it was replaced, where entwine no longer
   calls the panel's methods; it is restored on the new panel now.
+- The SEO sub-tabs' HTML ids (and so their anchors) are prefixed with the SEO tab's: `Root_SEO_Sections`,
+  `Root_SEO_Sections_Checks`, `_Search` and `_StructuredData` (following `seo_tab`). They were `Sections`,
+  `Checks` and `Sections_Search`, which a project's tab set or tab of the same name elsewhere on the form would
+  share. The paths (`<seo_tab>.Sections.<section>`) are unchanged.
 
 ## [0.10.0] - 2026-11-28
 

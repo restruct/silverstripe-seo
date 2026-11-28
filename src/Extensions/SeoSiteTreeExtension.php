@@ -501,14 +501,18 @@ class SeoSiteTreeExtension extends Extension
     /**
      * A sub-tab of the SEO tab, in the tab set "Sections" (`<seo_tab>.Sections.<section>`), created when first
      * asked for and put in the order of {@see SECTIONS} whichever extension asks first; a sub-tab nobody asks for
-     * (the checks of an unsaved page) is never made.
+     * (the checks of an unsaved page) is never made. Their HTML ids (the tabs' anchors) are prefixed with the
+     * SEO tab's: Root_SEO_Sections_<section>.
      */
     public static function findOrMakeSeoSection(FieldList $fields, SiteTree $page, string $section): Tab
     {
         $outer = static::findOrMakeSeoTab($fields, $page);
         $set = $outer->getChildren()->fieldByName('Sections');
         if (!$set instanceof TabSet) {
-            $set = TabSet::create('Sections');
+            # In a tab, not a tab set, so its id would be just "Sections" and its tabs' "Sections_<name>": the
+            # same as any other tab set of that name on the form. Prefixed with the SEO tab's id instead
+            # (Root_SEO_Sections, its tabs Root_SEO_Sections_<name>); the name, and so the path, stays
+            $set = TabSet::create('Sections')->setID($outer->ID() . '_Sections');
             $outer->push($set);
         }
         $existing = $set->getChildren()->fieldByName($section);
@@ -520,7 +524,9 @@ class SeoSiteTreeExtension extends Extension
         $order = array_flip(static::SECTIONS);
         foreach ($set->getChildren() as $other) {
             if (($order[$other->getName()] ?? 99) > ($order[$section] ?? 99)) {
-                $set->getChildren()->insertBefore($other->getName(), $tab);
+                # The tab set's own insertBefore(), which links the tab to the set (its id follows the set's);
+                # the field list's does not
+                $set->insertBefore($other->getName(), $tab);
                 return $tab;
             }
         }
