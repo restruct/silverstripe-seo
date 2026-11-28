@@ -78,8 +78,8 @@ class SchemaEditorSummaryTest extends SapphireTest
     {
         $this->logInWithPermission('CMS_ACCESS_CMSMain');
         $html = $this->editorPart($this->preview($this->aboutPage()));
-        $this->assertStringContainsString('Organisation: fill in Telephone under Settings &gt; SEO.', $html);
-        $this->assertStringContainsString('Organisation: fill in Logo under Settings &gt; SEO.', $html);
+        $this->assertStringContainsString("Organisation: fill in the &#039;Telephone&#039; field under Settings &gt; SEO.", $html);
+        $this->assertStringContainsString("Organisation: fill in the &#039;Logo&#039; field under Settings &gt; SEO.", $html);
         $this->assertStringNotContainsString('Organization lacks telephone', $html);
     }
 
@@ -90,8 +90,8 @@ class SchemaEditorSummaryTest extends SapphireTest
         $config->write();
         $this->logInWithPermission('CMS_ACCESS_CMSMain');
         $html = $this->editorPart($this->preview($this->aboutPage()));
-        $this->assertStringNotContainsString('fill in Telephone', $html);
-        $this->assertStringContainsString('fill in Logo', $html, 'control: other gaps are still listed');
+        $this->assertStringNotContainsString('&#039;Telephone&#039;', $html);
+        $this->assertStringContainsString('&#039;Logo&#039;', $html, 'control: other gaps are still listed');
     }
 
     public function testGapsNoFieldCanFillAreLeftToDevelopers(): void
@@ -119,8 +119,8 @@ class SchemaEditorSummaryTest extends SapphireTest
         $page->write();
         $html = $this->editorPart($this->preview($page));
         $this->assertMatchesRegularExpression('#<strong>Job posting</strong>#', $html);
-        $this->assertMatchesRegularExpression('#Job posting: fill in Valid through under [^<]+ on this page\.#', $html);
-        $this->assertMatchesRegularExpression('#Job posting: fill in Employment type under [^<]+ on this page\.#', $html);
+        $this->assertMatchesRegularExpression('#Job posting: fill in the &\#039;Valid through&\#039; field under [^<]+ on this page\.#', $html);
+        $this->assertMatchesRegularExpression('#Job posting: fill in the &\#039;Employment type&\#039; field under [^<]+ on this page\.#', $html);
         # baseSalary is recommended, but no field of the page holds it
         $this->assertStringNotContainsString('baseSalary', $html);
     }
@@ -170,6 +170,6 @@ class SchemaEditorSummaryTest extends SapphireTest
         $html = i18n::with_locale('nl_NL', fn () => $this->preview($page));
         $this->assertStringContainsString('<summary>Voor ontwikkelaars</summary>', $html);
         $this->assertMatchesRegularExpression('#<strong>Organisatie</strong>#', $html);
-        $this->assertStringContainsString('Organisatie: vul Telefoonnummer in onder Instellingen &gt; SEO.', $html);
+        $this->assertStringContainsString('Organisatie: vul bij Instellingen &gt; SEO het veld &#039;Telefoonnummer&#039; in.', $html);
     }
 }
