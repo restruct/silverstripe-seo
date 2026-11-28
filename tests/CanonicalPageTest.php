@@ -2,6 +2,7 @@
 
 namespace Restruct\Silverstripe\SEO\Tests;
 
+use Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField;
 use Restruct\Silverstripe\SEO\Tests\Stub\SeoCanonicalHookTestExtension;
 use Restruct\Silverstripe\SEO\Tests\Stub\SeoTestPage;
 use SilverStripe\CMS\Model\SiteTree;
@@ -165,16 +166,25 @@ class CanonicalPageTest extends SapphireTest
         $field = $tab->getChildren()->dataFieldByName('CanonicalPageID');
         $this->assertInstanceOf(TreeDropdownField::class, $field);
         $this->assertSame(SiteTree::class, $field->getSourceObject());
-        $names = array_map(fn ($f) => $f->getName(), $tab->getChildren()->dataFields());
-        $names = array_values($names);
-        $this->assertSame(
-            array_search('CanonicalPageID', $names, true) + 1,
-            array_search('CanonicalURL', $names, true),
-            'right before the free-text URL'
-        );
-        # The descriptions say which one is for what
-        $this->assertStringContainsString('takes precedence', (string) $field->getDescription());
-        $this->assertStringContainsString('another site', (string) $tab->getChildren()->dataFieldByName('CanonicalURL')->getDescription());
+        if (class_exists(CanonicalLinkFormField::class)) {
+            # With restruct/silverstripe-namedlinkfield the tree and the URL are one field (product owner's call,
+            # 2026-11-28), whose description says what each type is for
+            $link = $field->getContainerFieldList()->getContainerField();
+            $this->assertInstanceOf(CanonicalLinkFormField::class, $link);
+            $this->assertSame($link, $tab->getChildren()->dataFieldByName('CanonicalURL')->getContainerFieldList()->getContainerField());
+            $this->assertStringContainsString('another site', (string) $link->getDescription());
+        } else {
+            $names = array_map(fn ($f) => $f->getName(), $tab->getChildren()->dataFields());
+            $names = array_values($names);
+            $this->assertSame(
+                array_search('CanonicalPageID', $names, true) + 1,
+                array_search('CanonicalURL', $names, true),
+                'right before the free-text URL'
+            );
+            # The descriptions say which one is for what
+            $this->assertStringContainsString('takes precedence', (string) $field->getDescription());
+            $this->assertStringContainsString('another site', (string) $tab->getChildren()->dataFieldByName('CanonicalURL')->getDescription());
+        }
         # Appears once, not scaffolded a second time
         $this->assertCount(1, array_filter(
             $page->getCMSFields()->dataFields(),

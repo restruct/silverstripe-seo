@@ -10,6 +10,7 @@ use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TabSet;
 use SilverStripe\i18n\i18n;
 use SilverStripe\SiteConfig\SiteConfig;
+use Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField;
 
 /**
  * The SEO tab holds sub-tabs (product owner's call, 2026-11-28; as the old liveseo module had them): "Checks"
@@ -71,8 +72,9 @@ class SeoSubTabsTest extends SapphireTest
             'MetaTitle',
             'MetaDescription',
             'SeoRobots',
-            'CanonicalPageID',
-            'CanonicalURL',
+            # One canonical field with restruct/silverstripe-namedlinkfield, else two (product owner's call,
+            # 2026-11-28)
+            ...(class_exists(CanonicalLinkFormField::class) ? ['Canonical'] : ['CanonicalPageID', 'CanonicalURL']),
             'SeoSharingHeader',
             'SEOFBdescription',
             'OGImage',

@@ -15,6 +15,7 @@ use SilverStripe\Forms\Form;
 use SilverStripe\i18n\i18n;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\SiteConfig\SiteConfig;
+use Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField;
 
 /**
  * SS6's SiteTree scaffolds every database field an extension adds, before updateCMSFields runs. A module that
@@ -106,8 +107,9 @@ class SeoCmsFieldsTest extends SapphireTest
             'MetaTitle',
             'MetaDescription',
             'SeoRobots',
-            'CanonicalPageID',
-            'CanonicalURL',
+            # One canonical field with restruct/silverstripe-namedlinkfield, else two (product owner's call,
+            # 2026-11-28)
+            ...(class_exists(CanonicalLinkFormField::class) ? ['Canonical'] : ['CanonicalPageID', 'CanonicalURL']),
             'SeoSharingHeader',
             'SEOFBdescription',
             'OGImage',
