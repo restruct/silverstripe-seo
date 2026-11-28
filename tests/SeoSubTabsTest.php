@@ -3,6 +3,7 @@
 namespace Restruct\Silverstripe\SEO\Tests;
 
 use Restruct\Silverstripe\SEO\Tests\Stub\SeoTestPage;
+use SilverStripe\Admin\LeftAndMain;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\Form;
@@ -154,6 +155,27 @@ class SeoSubTabsTest extends SapphireTest
             "Web page: fill in the &#039;Meta Description&#039; field under SEO &gt; Search and sharing on this page.",
             (string) $field->getContent()
         );
+    }
+
+    public function testTheSubTabSetCarriesTheClassItsHashScriptMatches(): void
+    {
+        # The admin opens a hash's tab, but not the tab around a nested tab set (Root_SEO for
+        # #Root_SEO_Sections_StructuredData); seo-tabs.js does, for the tab set with this class
+        $fields = $this->savedPage()->getCMSFields();
+        Form::create(null, 'Form', $fields, FieldList::create());
+        $html = (string) $fields->fieldByName('Root.SEO.Sections')->FieldHolder();
+        # The class list of the tab set's own element: both the admin's tab set class and the script's
+        $this->assertMatchesRegularExpression('/<div[^>]*\\bid="Root_SEO_Sections"[^>]*\\bclass="([^"]*\\s)?ss-tabset\\s[^"]*\\bseo-sections\\b/', $html);
+        # Only that one: the outer tab set is the admin's own
+        $outer = (string) $fields->fieldByName('Root')->FieldHolder();
+        $this->assertSame(1, substr_count($outer, 'seo-sections'));
+    }
+
+    public function testTheHashScriptIsLoadedInTheCms(): void
+    {
+        $scripts = array_keys((array) LeftAndMain::config()->get('extra_requirements_javascript'));
+        $this->assertContains('restruct/silverstripe-seo:client/dist/js/seo-tabs.js', $scripts);
+        $this->assertFileExists(dirname(__DIR__) . '/client/dist/js/seo-tabs.js');
     }
 
     public function testThePanelScriptMeasuresNoLayout(): void
