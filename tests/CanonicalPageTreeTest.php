@@ -76,8 +76,12 @@ class CanonicalPageTreeTest extends SapphireTest
         $nodes = $this->nodes($field, ['ID' => $courses->ID]);
         $titles = array_column($nodes, 'title');
         $this->assertContains($a->SeoCanonicalTreeTitle(), $titles);
-        # The tree's own label shows the path too, escaped
-        $tree = implode("\n", array_column($nodes, 'treetitle'));
+        # The tree's own label shows the path too, escaped. An HTML label reaches the tree as {html: ...}, as
+        # core's TreeTitle does (DBHTMLText::getSchemaValue())
+        $tree = implode("\n", array_map(
+            fn ($label) => is_array($label) ? (string) ($label['html'] ?? '') : (string) $label,
+            array_column($nodes, 'treetitle')
+        ));
         $this->assertStringContainsString('courses/pottery', $tree);
     }
 
