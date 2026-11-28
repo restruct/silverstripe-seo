@@ -111,6 +111,14 @@ class SeoChecksPanelTest extends ChecksTestCase
         $this->assertStringContainsString('Ignored by', $html);
     }
 
+    public function testTheFoldHasAStableKeySoItCanBeReopenedAfterARecheck(): void
+    {
+        $page = $this->page();
+        CheckRunner::singleton()->checkPage($page, Security::getCurrentUser());
+        $html = (string) $this->panel($page)->FieldHolder();
+        $this->assertMatchesRegularExpression('#<details class="seo-checks__passed" data-seo-fold="passed">#', $html);
+    }
+
     public function testWithoutStoredResultsThePanelAsksForACheck(): void
     {
         $html = (string) $this->panel($this->page())->FieldHolder();

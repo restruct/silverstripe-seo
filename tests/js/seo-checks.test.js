@@ -138,4 +138,38 @@ test('a fresh panel does not re-check', () => {
   assert.strictEqual(p.scheduled, 0);
 });
 
+// --- Folds and scroll position across a panel replacement --------------------------------------------------
+
+// A fold as the DOM has it: the open property and its data key
+function fold(key, open) {
+  return { open: !!open, getAttribute: (name) => (name === 'data-seo-fold' ? key : null) };
+}
+
+function withFolds(el, folds) {
+  el.find = (sel) => (sel === 'details'
+    ? { each(cb) { folds.forEach((f, i) => cb.call(f, i, f)); return this; } }
+    : emptySet());
+  return el;
+}
+
+test('an open fold is open again in the new panel, a closed one stays closed', () => {
+  const old = withFolds(panel({}, fakeForm(5)), [fold('passed', true), fold('other', false)]);
+  const scroller = { length: 1, top: 120, scrollTop(v) { if (v === undefined) return this.top; this.top = v; return this; } };
+  old.closest = (sel) => (String(sel).indexOf('panel--scrollable') !== -1 ? scroller : (sel === 'form' ? fakeForm(5) : emptySet()));
+  const state = old.uiState();
+  assert.deepStrictEqual(state.folds, ['passed']);
+
+  const newFolds = [fold('passed', false), fold('other', false)];
+  const fresh = withFolds(fakeElement({}), newFolds);
+  scroller.top = 0;
+  old.restoreUiState(fresh, state);
+  assert.strictEqual(newFolds[0].open, true, 'the passed fold is reopened');
+  assert.strictEqual(newFolds[1].open, false);
+  assert.strictEqual(scroller.top, 120, 'the scroll position of the content area is kept');
+});
+
+test('the replacement keeps the state: the done handler restores it', () => {
+  assert.ok(/var state = self\.uiState\(\);[\s\S]*?self\.replaceWith\(fresh\);[\s\S]*?self\.restoreUiState\(fresh, state\);/.test(source));
+});
+
 console.log('all passed');
