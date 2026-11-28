@@ -6,6 +6,8 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-28
+
 ### Changed
 
 - The SEO tab is split into sub-tabs (a tab set `Sections` inside `seo_tab`): **Checks** (the checks panel,
@@ -16,6 +18,11 @@ All notable changes to this module are documented here. The format follows
   looked a field up as a direct child of the SEO tab finds it under `<seo_tab>.Sections.<sub-tab>` now.
 - A structured data action for a field in a sub-tab names the sub-tab too ("under SEO > Search and sharing on
   this page").
+
+## [0.8.2] - 2026-11-28
+
+### Changed
+
 - The panel's group subheadings ("Indexing", "Title", ..., "Not checked") are h2 instead of h4, with the
   panel's own size.
 
