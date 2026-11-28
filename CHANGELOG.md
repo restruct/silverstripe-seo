@@ -6,6 +6,11 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The panel's group subheadings ("Indexing", "Title", ..., "Not checked") are h2 instead of h4, with the
+  panel's own size.
+
 ### Fixed
 
 - A page whose draft render fails (a 500 from a missing block template, say) was re-checked about three times a

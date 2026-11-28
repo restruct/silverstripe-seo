@@ -36,8 +36,12 @@
     margin-top: 16px;
 }
 
-.seo-checks__group-title {
+/* An h2 (the panel's subheadings); the admin's own h2 is large and spaced, so the panel sets both. Qualified by
+   the element so it wins over the admin's heading rules */
+h2.seo-checks__group-title {
     font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
     margin: 0 0 6px;
 }
 

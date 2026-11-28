@@ -26,7 +26,7 @@
 
     <% loop $Groups %>
         <div class="seo-checks__group">
-            <h4 class="seo-checks__group-title">$Title</h4>
+            <h2 class="seo-checks__group-title">$Title</h2>
             <ul class="seo-checks__list">
                 <% loop $Entries %>
                     <li class="seo-checks__item seo-checks__item--$Severity.ATT" data-check="$ID.ATT">
@@ -101,7 +101,7 @@
 
     <% if $Skipped.Count %>
         <div class="seo-checks__skipped">
-            <h4 class="seo-checks__group-title"><%t Restruct\\Silverstripe\\SEO\\Forms\\SeoChecksField.SkippedTitle 'Not checked' %></h4>
+            <h2 class="seo-checks__group-title"><%t Restruct\\Silverstripe\\SEO\\Forms\\SeoChecksField.SkippedTitle 'Not checked' %></h2>
             <ul class="seo-checks__list">
                 <% loop $Skipped %>
                     <li class="seo-checks__item">
