@@ -595,7 +595,8 @@ The page editor shows them under **SEO > Structured data**, written for editors:
   the search result.", "Job posting: ...");
 - missing required information, as the registry words it (the node is not output);
 - each missing recommended property that a CMS field fills, as an action naming the field and where it is
-  ("Organisation: fill in Telephone under Settings > SEO."). The field is found through the `schema_map` of the
+  ("Organisation: fill in the 'Telephone' field under Settings > SEO."; the parts of an address as one:
+  "Organisation: fill in the address under Settings > SEO (Street and number, Postcode, ...)."). The field is found through the `schema_map` of the
   record the node came from: a database field or has_one of that record, also inside a nested map or a `date` or
   `html` entry; the WebPage's description is the page's meta description. A property no field fills (a constant,
   another record's data, a method, `provideSchemaData()`) is not shown to editors.

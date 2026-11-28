@@ -97,7 +97,7 @@ class SchemaEditorSummary
             if (!$fields) {
                 continue;
             }
-            $action = $this->action($record, $fields, (string) $warning['type']);
+            $action = $this->action($record, $fields, (string) $warning['type'], $property);
             if ($action !== '') {
                 $actions[$action] = true;
             }
@@ -245,39 +245,81 @@ class SchemaEditorSummary
     }
 
     /**
+     * One action. A field is named as a quoted field ("the 'Logo' field", "het veld 'Logo'"), never as a
+     * capitalised label in the middle of the sentence; the parts of one thing (an address) are one noun with its
+     * fields in parentheses, so the Dutch "vul ... in" stays together (product owner, after the 0.8.0 review).
+     *
      * @param string[] $fields
      */
-    protected function action(DataObject $record, array $fields, string $type): string
+    protected function action(DataObject $record, array $fields, string $type, string $property = ''): string
     {
         $known = $this->knownType(explode(', ', $type)[0]);
         $typeLabel = $known ? static::typeLabel($known) : $type;
-        $labels = implode(', ', array_map(fn ($name) => (string) $record->fieldLabel($name), $fields));
+        $labels = array_map(fn ($name) => (string) $record->fieldLabel($name), $fields);
+        $parts = explode('.', $property);
+        $noun = count($fields) > 1 ? static::groupNoun((string) end($parts)) : '';
 
-        if ($record instanceof SiteConfig) {
-            $tab = $this->tabTitle($this->siteConfigFields($record), $fields[0]);
-            $place = SiteConfigLeftAndMain::menu_title() . ($tab !== '' ? ' > ' . $tab : '');
-            return _t(__CLASS__ . '.ActionSettings', '{type}: fill in {fields} under {place}.', [
+        if ($noun !== '') {
+            return _t(__CLASS__ . '.ActionGroup', '{type}: fill in {noun} {place} ({fields}).', [
                 'type' => $typeLabel,
-                'fields' => $labels,
+                'noun' => $noun,
+                # "onder" in Dutch after "vul het adres in"
+                'place' => $this->place($record, $fields[0], 'Under'),
+                'fields' => implode(', ', $labels),
+            ]);
+        }
+        # "bij" in Dutch before "het veld": "vul bij Instellingen > SEO het veld 'Logo' in"
+        $place = $this->place($record, $fields[0], 'At');
+        $quoted = array_map(fn ($label) => _t(__CLASS__ . '.FieldName', "'{label}'", ['label' => $label]), $labels);
+        if (count($quoted) === 1) {
+            return _t(__CLASS__ . '.ActionField', '{type}: fill in the {field} field {place}.', [
+                'type' => $typeLabel,
+                'field' => $quoted[0],
                 'place' => $place,
             ]);
         }
-        if ($record instanceof SiteTree && (int) $record->ID === (int) $this->page->ID) {
-            $tab = $this->pageFields ? $this->tabTitle($this->pageFields, $fields[0]) : '';
-            return $tab !== ''
-                ? _t(__CLASS__ . '.ActionPageTab', '{type}: fill in {fields} under {tab} on this page.', [
-                    'type' => $typeLabel,
-                    'fields' => $labels,
-                    'tab' => $tab,
-                ])
-                : _t(__CLASS__ . '.ActionPage', '{type}: fill in {fields} on this page.', [
-                    'type' => $typeLabel,
-                    'fields' => $labels,
-                ]);
-        }
-        return _t(__CLASS__ . '.ActionRecord', '{type}: fill in {fields} on {record} "{title}".', [
+        $last = array_pop($quoted);
+        return _t(__CLASS__ . '.ActionFields', '{type}: fill in the {fields} fields {place}.', [
             'type' => $typeLabel,
-            'fields' => $labels,
+            'fields' => _t(__CLASS__ . '.ListAnd', '{list} and {last}', ['list' => implode(', ', $quoted), 'last' => $last]),
+            'place' => $place,
+        ]);
+    }
+
+    /**
+     * The noun for a property whose fields belong together, '' when they do not form one thing.
+     */
+    public static function groupNoun(string $property): string
+    {
+        return match ($property) {
+            'address' => _t(__CLASS__ . '.NounAddress', 'the address'),
+            default => '',
+        };
+    }
+
+    /**
+     * Where the field is, as a phrase with its preposition: "under Settings > SEO", "under Main content on this
+     * page". $mode picks the Dutch preposition: "bij" (At) before "het veld", "onder" (Under) after "in".
+     */
+    protected function place(DataObject $record, string $field, string $mode): string
+    {
+        if ($record instanceof SiteConfig) {
+            $tab = $this->tabTitle($this->siteConfigFields($record), $field);
+            $place = SiteConfigLeftAndMain::menu_title() . ($tab !== '' ? ' > ' . $tab : '');
+            return $mode === 'Under'
+                ? _t(__CLASS__ . '.PlaceSettingsUnder', 'under {place}', ['place' => $place])
+                : _t(__CLASS__ . '.PlaceSettingsAt', 'under {place}', ['place' => $place]);
+        }
+        if ($record instanceof SiteTree && (int) $record->ID === (int) $this->page->ID) {
+            $tab = $this->pageFields ? $this->tabTitle($this->pageFields, $field) : '';
+            if ($tab === '') {
+                return _t(__CLASS__ . '.PlacePage', 'on this page');
+            }
+            return $mode === 'Under'
+                ? _t(__CLASS__ . '.PlacePageTabUnder', 'under {tab} on this page', ['tab' => $tab])
+                : _t(__CLASS__ . '.PlacePageTabAt', 'under {tab} on this page', ['tab' => $tab]);
+        }
+        return _t(__CLASS__ . '.PlaceRecord', 'on {record} "{title}"', [
             'record' => $record->i18n_singular_name(),
             'title' => (string) $record->getTitle(),
         ]);

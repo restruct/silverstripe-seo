@@ -6,6 +6,15 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Structured data actions on the SEO tab name a field as a quoted field instead of a capitalised label in the
+  middle of the sentence: "Organisation: fill in the 'Logo' field under Settings > SEO." / "Organisatie: vul bij
+  Instellingen > SEO het veld 'Logo' in." (several: "the 'X' and 'Y' fields" / "de velden 'X' en 'Y'"). The
+  parts of an address are one noun with the fields in parentheses: "Organisation: fill in the address under
+  Settings > SEO (Street and number, Postcode, ...)." / "Organisatie: vul het adres in onder Instellingen > SEO
+  (...).". The same for the actions on a page's own fields.
+
 ## [0.8.0] - 2026-11-28
 
 Run `sake db:build` after updating: there is a new column (`SiteTree.CanonicalPageID`).
