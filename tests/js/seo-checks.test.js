@@ -169,8 +169,10 @@ test('an open fold is open again in the new panel, a closed one stays closed', (
   assert.strictEqual(scroller.top, 120, 'the scroll position of the content area is kept');
 });
 
-test('the replacement keeps the state: the done handler restores it', () => {
-  assert.ok(/var state = self\.uiState\(\);[\s\S]*?self\.replaceWith\(fresh\);[\s\S]*?self\.restoreUiState\(fresh, state\);/.test(source));
+test('the replacement keeps the state: the done handler restores it on the new panel', () => {
+  // On the new panel, not on the old one: after replaceWith() the old panel is out of the edit form, and entwine
+  // calls a rule's method only on an element that matches the rule's selector (seo-checks-replace.test.js)
+  assert.ok(/var state = self\.uiState\(\);[\s\S]*?self\.replaceWith\(fresh\);[\s\S]*?fresh\.restoreUiState\(fresh, state\);/.test(source));
 });
 
 console.log('all passed');
