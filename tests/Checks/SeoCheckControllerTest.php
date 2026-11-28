@@ -10,7 +10,9 @@ use Restruct\Silverstripe\SEO\Model\SeoCheckResult;
 use Restruct\Silverstripe\SEO\Tests\Stub\Checks\SeoCheckTestBlock;
 use Restruct\Silverstripe\SEO\Tests\Stub\Checks\SeoCheckTestPage;
 use Restruct\Silverstripe\SEO\Tests\Stub\Checks\SeoCheckSpyController;
+use Restruct\Silverstripe\SEO\Tests\Stub\Checks\SeoCustomTestCheck;
 use Restruct\Silverstripe\SEO\Tests\Stub\Checks\SeoDocumentedTestCheck;
+use Restruct\Silverstripe\SEO\Tests\Stub\Checks\SeoExplainedTestCheck;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Convert;
 use SilverStripe\Core\Injector\Injector;
@@ -380,6 +382,145 @@ class SeoCheckControllerTest extends FunctionalTest
         $this->assertStringContainsString('<summary>Voor ontwikkelaars</summary>', $data['html']);
         # The spec itself is English only
         $this->assertStringContainsString('<h3>What it checks</h3>', $data['html']);
+    }
+
+    private function registerExplained(string $docsLink = ''): void
+    {
+        CheckRunner::config()->merge('checks', ['custom-explained' => ['class' => SeoExplainedTestCheck::class]]);
+        SeoExplainedTestCheck::config()->set('docs_link', $docsLink);
+    }
+
+    public function testAProjectCheckExplainsItselfWithAMoreInformationLink(): void
+    {
+        $this->registerExplained('https://docs.example.test/seo/custom-explained');
+        $this->logInWithPermission('CMS_ACCESS_CMSMain');
+        $html = $this->docHtml('custom-explained');
+        $this->assertMatchesRegularExpression('#^<div class="seo-checks-doc__editor">#', $html);
+        # about(), escaped, then the check's how-to-fix advice
+        $this->assertStringContainsString(Convert::raw2xml('Checks that the title does not still say "Draft" & the like.'), $html);
+        $this->assertStringContainsString('<h3>How to fix</h3>', $html);
+        $this->assertStringContainsString(Convert::raw2xml('Take "Draft" out of the title.'), $html);
+        # docsUrl() as a link in the editor section, in a new tab
+        $this->assertMatchesRegularExpression(
+            '#<div class="seo-checks-doc__editor">.*<a href="https://docs\.example\.test/seo/custom-explained" target="_blank" rel="noopener noreferrer">More information</a>.*</div>#s',
+            $html
+        );
+    }
+
+    public function testTheMoreInformationLinkIsTranslated(): void
+    {
+        $this->registerExplained('https://docs.example.test/seo/custom-explained');
+        $member = Member::get()->byID($this->logInWithPermission('CMS_ACCESS_CMSMain'));
+        $member->Locale = 'nl_NL';
+        $member->write();
+        $this->assertStringContainsString('>Meer informatie</a>', $this->docHtml('custom-explained'));
+    }
+
+    public function testAModuleCheckHasNoMoreInformationLink(): void
+    {
+        # Its spec is in the dialog already
+        $this->logInWithPermission('ADMIN');
+        $html = $this->docHtml('h1-missing');
+        $this->assertStringContainsString('seo-checks-doc__developer', $html, 'control: the spec is there');
+        $this->assertStringNotContainsString('More information', $html);
+        $this->assertStringNotContainsString('github.com/restruct/silverstripe-seo', $html);
+    }
+
+    public function testACheckWithNeitherAboutNorDocsUrlShowsItsTitleAndFix(): void
+    {
+        CheckRunner::config()->merge('checks', ['custom-draft-title' => ['class' => SeoCustomTestCheck::class]]);
+        $this->logInWithPermission('CMS_ACCESS_CMSMain');
+        $response = $this->getDoc('custom-draft-title');
+        $this->assertSame(200, $response->getStatusCode(), (string) $response->getBody());
+        $data = json_decode((string) $response->getBody(), true);
+        $this->assertSame(Convert::raw2xml('Title says "Draft"'), $data['title']);
+        $this->assertStringContainsString('<h3>How to fix</h3>', $data['html']);
+        $this->assertStringContainsString(Convert::raw2xml('Take "Draft" out of the title.'), $data['html']);
+        $this->assertStringNotContainsString('More information', $data['html']);
+        $this->assertStringNotContainsString('<a ', $data['html']);
+    }
+
+    public function testTheDeveloperFoldOfAProjectCheckIsBuiltFromItsConfig(): void
+    {
+        $this->registerExplained();
+        $this->logInWithPermission('ADMIN');
+        $html = $this->docHtml('custom-explained');
+        $this->assertMatchesRegularExpression(
+            '#<details class="seo-checks-doc__developer">\s*<summary>For developers</summary>.*</details>#s',
+            $html
+        );
+        preg_match('#<details class="seo-checks-doc__developer">.*</details>#s', $html, $fold);
+        $fold = $fold[0];
+        $this->assertStringContainsString(Convert::raw2xml(SeoExplainedTestCheck::class), $fold);
+        # Where it is registered, and its config: severity, priority and its own threshold
+        $this->assertStringContainsString('checks.custom-explained', $fold);
+        $this->assertMatchesRegularExpression('#<code>severity</code>: <code>problem</code>#', $fold);
+        $this->assertMatchesRegularExpression('#<code>priority</code>: <code>high</code>#', $fold);
+        $this->assertMatchesRegularExpression('#<code>max_drafts</code>: <code>3</code>#', $fold);
+        $this->assertMatchesRegularExpression('#<code>needs_render</code>: <code>false</code>#', $fold);
+        $this->assertLessThan(strpos($html, 'seo-checks-doc__developer'), strpos($html, 'seo-checks-doc__editor'));
+    }
+
+    public function testANonAdminGetsNoDeveloperFoldOfAProjectCheck(): void
+    {
+        $this->registerExplained();
+        $this->logInWithPermission('CMS_ACCESS_CMSMain');
+        $html = $this->docHtml('custom-explained');
+        $this->assertStringContainsString('seo-checks-doc__editor', $html, 'control: the editor part is there');
+        $this->assertStringNotContainsString('seo-checks-doc__developer', $html);
+        $this->assertStringNotContainsString('For developers', $html);
+        $this->assertStringNotContainsString('SeoExplainedTestCheck', $html);
+        $this->assertStringNotContainsString('max_drafts', $html);
+    }
+
+    public function testAnUnregisteredOrDisabledProjectCheckIs404(): void
+    {
+        $this->logInWithPermission('ADMIN');
+        # Its class exists, but it is not in the registry
+        $this->assertSame(404, $this->getDoc('custom-explained')->getStatusCode(), 'not registered');
+        $this->registerExplained();
+        $this->assertSame(200, $this->getDoc('custom-explained')->getStatusCode(), 'control: registered');
+        CheckRunner::config()->merge('checks', ['custom-explained' => ['enabled' => false]]);
+        $this->assertSame(404, $this->getDoc('custom-explained')->getStatusCode(), 'disabled');
+        # The class name is no key either
+        $this->assertSame(404, $this->getDoc(SeoExplainedTestCheck::class)->getStatusCode(), 'class name');
+    }
+
+    public function testTheMoreInformationLinkIsEscaped(): void
+    {
+        $this->registerExplained('https://docs.example.test/seo?a=1&b="><script>alert(1)</script>');
+        $this->logInWithPermission('CMS_ACCESS_CMSMain');
+        $html = $this->docHtml('custom-explained');
+        $this->assertStringContainsString(
+            'href="https://docs.example.test/seo?a=1&amp;b=&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"',
+            $html
+        );
+        $this->assertStringNotContainsString('<script', $html);
+    }
+
+    public function testOnlyAnHttpOrHttpsDocsUrlIsLinked(): void
+    {
+        $this->logInWithPermission('CMS_ACCESS_CMSMain');
+        foreach ([
+            'javascript:alert(1)',
+            'JavaScript:alert(1)',
+            ' javascript:alert(1)',
+            'data:text/html,<b>x</b>',
+            'vbscript:msgbox(1)',
+            'ftp://docs.example.test/seo',
+            '//docs.example.test/seo',
+            '/admin/somewhere',
+            'https:///no-host',
+            'docs.example.test/seo',
+        ] as $url) {
+            $this->registerExplained($url);
+            $html = $this->docHtml('custom-explained');
+            $this->assertStringContainsString('seo-checks-doc__editor', $html, "control: $url");
+            $this->assertStringNotContainsString('More information', $html, $url);
+            $this->assertStringNotContainsString('<a ', $html, $url);
+        }
+        $this->registerExplained('http://docs.example.test/seo');
+        $this->assertStringContainsString('href="http://docs.example.test/seo"', $this->docHtml('custom-explained'), 'control: http');
     }
 
     public function testEveryModuleCheckExplainsItselfToEditorsInEnglishAndDutch(): void

@@ -6,7 +6,9 @@ use Restruct\Silverstripe\SEO\Checks\CheckRunner;
 use Restruct\Silverstripe\SEO\Forms\SeoChecksField;
 use Restruct\Silverstripe\SEO\Model\SeoCheckIgnore;
 use Restruct\Silverstripe\SEO\Tests\Stub\Checks\SeoDocumentedTestCheck;
+use Restruct\Silverstripe\SEO\Tests\Stub\Checks\SeoExplainedTestCheck;
 use SilverStripe\Admin\LeftAndMain;
+use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Core\Manifest\ModuleResourceLoader;
 use SilverStripe\i18n\i18n;
 use SilverStripe\Security\Security;
@@ -106,6 +108,22 @@ class PanelControlsTest extends ChecksTestCase
         $this->assertStringStartsWith('<button type="button"', $control);
         $this->assertStringContainsString('aria-label="About this check"', $control);
         $this->assertStringContainsString('data-bs-toggle="tooltip"', $control);
+    }
+
+    public function testAProjectCheckDocsUrlIsNeverAnUnsafeLink(): void
+    {
+        # Only http(s) is ever linked, also from a result stored before the check was removed
+        CheckRunner::config()->merge('checks', ['custom-explained' => ['class' => SeoExplainedTestCheck::class]]);
+        SeoExplainedTestCheck::config()->set('docs_link', 'javascript:alert(1)');
+        $page = $this->page(['Title' => 'Draft of a page']);
+        CheckRunner::singleton()->checkPage($page, Security::getCurrentUser());
+        $this->assertStringContainsString('data-check="custom-explained"', $this->panelHtml($page), 'control');
+        $this->assertStringNotContainsString('javascript:', $this->panelHtml($page));
+
+        CheckRunner::config()->merge('checks', ['custom-explained' => ['enabled' => false]]);
+        # A fresh runner, which reads the registry again
+        Injector::inst()->unregisterNamedObject(CheckRunner::class);
+        $this->assertStringNotContainsString('javascript:', $this->panelHtml($page), 'removed check');
     }
 
     public function testTheLabelsAreTranslated(): void
