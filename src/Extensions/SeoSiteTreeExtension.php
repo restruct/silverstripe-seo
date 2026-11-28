@@ -3,6 +3,7 @@
 namespace Restruct\Silverstripe\SEO\Extensions;
 
 use Psr\Log\LoggerInterface;
+use Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField;
 use Restruct\Silverstripe\SEO\Model\SubjectMetadata;
 use Restruct\Silverstripe\SEO\Schema\PageSchema;
 use Restruct\Silverstripe\SEO\Schema\SchemaEditorSummary;
@@ -118,6 +119,15 @@ class SeoSiteTreeExtension extends Extension
      */
     protected const FIELD_ALIASES = [
         'CanonicalPage' => 'CanonicalPageID',
+    ];
+
+    /**
+     * The canonical columns' fields, and the type each one is in the one canonical field
+     * ({@see CanonicalLinkFormField}).
+     */
+    protected const CANONICAL_LINK_TYPES = [
+        'CanonicalPageID' => 'Page',
+        'CanonicalURL' => 'URL',
     ];
 
     private static array $db = [
@@ -426,24 +436,9 @@ class SeoSiteTreeExtension extends Extension
                 CheckboxField::create('MetaRobotsNoSnippet', $page->fieldLabel('MetaRobotsNoSnippet')),
                 CheckboxField::create('MetaRobotsNoCache', $page->fieldLabel('MetaRobotsNoCache'))
             )->setName('SeoRobots')->setTitle(_t(__CLASS__ . '.RobotsHeader', 'Search engine indexing')),
-            # A page of this site, picked in the tree: it follows the page when it is renamed or moved
-            TreeDropdownField::create('CanonicalPageID', $page->fieldLabel('CanonicalPage'), SiteTree::class)
-                # Each page with its path, so pages with the same title (what the title-duplicate check sends
-                # editors here for) can be told apart. Not database fields: the search falls back to Title
-                ->setTitleField('SeoCanonicalTreeTitle')
-                ->setLabelField('SeoCanonicalTreeLabel')
-                # The page itself is its own canonical already
-                ->setDisableFunction(fn ($node) => $page->isInDB() && (int) $node->ID === (int) $page->ID)
-                ->setDescription(_t(
-                    __CLASS__ . '.CanonicalPageHelp',
-                    'Only when this page duplicates another page of this site: choose the original. It takes precedence over the canonical URL below, and is used once it is published. Leave empty and the page points to itself.'
-                )),
-            TextField::create('CanonicalURL', $page->fieldLabel('CanonicalURL'))
-                ->setAttribute('placeholder', $page->isInDB() ? (string) $this->SeoCanonicalURL() : '')
-                ->setDescription(_t(
-                    __CLASS__ . '.CanonicalHelp',
-                    'Only when this page duplicates a page on another site: the full URL of the original (https://...). For a page of this site, choose it under Canonical page instead, which takes precedence. Leave both empty and the page points to itself.'
-                )),
+            # The canonical target: one field (a page or a URL) with restruct/silverstripe-namedlinkfield, else the
+            # page tree and the URL input as two fields. The same two columns either way
+            ...$this->canonicalFields(),
             HeaderField::create('SeoSharingHeader', _t(__CLASS__ . '.SharingHeader', 'Social media and sharing'), 4),
             TextareaField::create('SEOFBdescription', $page->fieldLabel('SEOFBdescription'))
                 ->setRows(3)
@@ -473,6 +468,54 @@ class SeoSiteTreeExtension extends Extension
         }
 
         $this->applyFieldRules($fields);
+    }
+
+    /**
+     * The canonical target's form fields: with restruct/silverstripe-namedlinkfield (3.1 or later) one field,
+     * a page of this site or a URL on another site ({@see CanonicalLinkFormField}, product owner's call,
+     * 2026-11-28); without it the page tree (CanonicalPageID) and the URL input (CanonicalURL). Both bind to the
+     * same two columns, so installing or removing that module changes the form, not the data.
+     *
+     * @return FormField[]
+     */
+    protected function canonicalFields(): array
+    {
+        $page = $this->getOwner();
+        # A page of this site, picked in the tree: it follows the page when it is renamed or moved
+        $setUpTree = fn (TreeDropdownField $tree) => $tree
+            # Each page with its path, so pages with the same title (what the title-duplicate check sends
+            # editors here for) can be told apart. Not database fields: the search falls back to Title
+            ->setTitleField('SeoCanonicalTreeTitle')
+            ->setLabelField('SeoCanonicalTreeLabel')
+            # The page itself is its own canonical already
+            ->setDisableFunction(fn ($node) => $page->isInDB() && (int) $node->ID === (int) $page->ID);
+        $placeholder = $page->isInDB() ? (string) $this->SeoCanonicalURL() : '';
+
+        if (class_exists(CanonicalLinkFormField::class)) {
+            $field = CanonicalLinkFormField::create('Canonical', $page->fieldLabel('CanonicalURL'))
+                ->setDescription(_t(
+                    __CLASS__ . '.CanonicalLinkHelp',
+                    'Only when this page duplicates another page: the original, a page of this site (used once it is published) or the full URL of a page on another site (https://...). Leave empty and the page points to itself.'
+                ));
+            # The link field's own page tree and URL input, set up as the separate fields are
+            $setUpTree($field->getPageField());
+            $field->getURLField()->setAttribute('placeholder', $placeholder);
+            return [$field];
+        }
+
+        return [
+            $setUpTree(TreeDropdownField::create('CanonicalPageID', $page->fieldLabel('CanonicalPage'), SiteTree::class))
+                ->setDescription(_t(
+                    __CLASS__ . '.CanonicalPageHelp',
+                    'Only when this page duplicates another page of this site: choose the original. It takes precedence over the canonical URL below, and is used once it is published. Leave empty and the page points to itself.'
+                )),
+            TextField::create('CanonicalURL', $page->fieldLabel('CanonicalURL'))
+                ->setAttribute('placeholder', $placeholder)
+                ->setDescription(_t(
+                    __CLASS__ . '.CanonicalHelp',
+                    'Only when this page duplicates a page on another site: the full URL of the original (https://...). For a page of this site, choose it under Canonical page instead, which takes precedence. Leave both empty and the page points to itself.'
+                )),
+        ];
     }
 
     /**
@@ -585,7 +628,17 @@ class SeoSiteTreeExtension extends Extension
         # The relation's name (CanonicalPage) stands for its field (CanonicalPageID)
         $names = fn (array $list) => array_map(fn ($name) => static::FIELD_ALIASES[$name] ?? $name, $list);
         $hidden = array_values(array_intersect($own, $names((array) $config->get('seo_hidden_fields'))));
+        $link = $this->canonicalLinkField($fields);
         foreach ($hidden as $name) {
+            # In the one canonical field, the target goes and the field offers the other type; with neither
+            # left, the whole field goes
+            if ($link && isset(static::CANONICAL_LINK_TYPES[$name])) {
+                if (!$link->hideLinkType(static::CANONICAL_LINK_TYPES[$name])) {
+                    $fields->removeByName($link->getName());
+                    $link = null;
+                }
+                continue;
+            }
             # Searches the tabs and the Metadata toggle; only the data field, never a container of that name
             $fields->removeByName($name, true);
         }
@@ -593,11 +646,40 @@ class SeoSiteTreeExtension extends Extension
         $transformation = ReadonlyTransformation::create();
         $readonly = array_diff(array_intersect($own, $names((array) $config->get('seo_readonly_fields'))), $hidden);
         foreach ($readonly as $name) {
-            $field = $fields->dataFieldByName($name);
-            if ($field && !$field->isReadonly()) {
-                $fields->replaceField($name, $field->transform($transformation));
-            }
+            $this->makeFieldReadonly($fields, $name, $transformation);
         }
+    }
+
+    /**
+     * Make a field of this module read-only. A canonical target inside the one canonical field is made read-only
+     * in place, as replacing it would cut it loose from that field ({@see CanonicalLinkFormField}).
+     */
+    protected function makeFieldReadonly(FieldList $fields, string $name, ReadonlyTransformation $transformation): void
+    {
+        $field = $fields->dataFieldByName($name);
+        if (!$field || $field->isReadonly()) {
+            return;
+        }
+        $link = $this->canonicalLinkField($fields);
+        if ($link && isset(static::CANONICAL_LINK_TYPES[$name])) {
+            $link->setTargetReadonly($name);
+            return;
+        }
+        $fields->replaceField($name, $field->transform($transformation));
+    }
+
+    /**
+     * The one canonical field ({@see CanonicalLinkFormField}) in these fields, or null: without
+     * restruct/silverstripe-namedlinkfield, or when a rule removed it.
+     */
+    protected function canonicalLinkField(FieldList $fields): ?FormField
+    {
+        if (!class_exists(CanonicalLinkFormField::class)) {
+            return null;
+        }
+        # Found through its type choice, a data field, as dataFieldByName() searches tabs and groups
+        $container = $fields->dataFieldByName('CanonicalLinkmode')?->getContainerFieldList()?->getContainerField();
+        return $container instanceof CanonicalLinkFormField ? $container : null;
     }
 
     /**
@@ -714,9 +796,8 @@ class SeoSiteTreeExtension extends Extension
         foreach (static::EDITABLE_FIELDS as $name) {
             # A has_one's column is OGImageID, its field OGImage
             $column = $name === 'OGImage' ? 'OGImageID' : $name;
-            $field = $fields->dataFieldByName($name);
-            if ($field && in_array($column, $virtual, true) && !$field->isReadonly()) {
-                $fields->replaceField($name, $field->transform($transformation));
+            if (in_array($column, $virtual, true)) {
+                $this->makeFieldReadonly($fields, $name, $transformation);
             }
         }
     }

@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    name: SS6 / PHP ${{ matrix.php }} / sitemaps ${{ matrix.sitemaps }}
+    name: SS6 / PHP ${{ matrix.php }} / sitemaps ${{ matrix.sitemaps }} / namedlinkfield ${{ matrix.namedlink }}
     runs-on: ubuntu-latest
 
     strategy:
@@ -17,13 +17,21 @@ jobs:
         # SS6 only (composer.json: framework ^6, php ^8.3). The oldest and newest PHP with the optional
         # wilr/silverstripe-googlesitemaps and symbiote/silverstripe-queuedjobs installed, plus one leg without
         # them, so the `Only: moduleexists` config and the tests' skip paths are exercised as well.
+        # The same for the optional restruct/silverstripe-namedlinkfield: with it the canonical target is one
+        # field, without it two (CanonicalLinkFormField), so one leg runs without it.
         include:
           - php: '8.3'
             sitemaps: 'yes'
+            namedlink: 'yes'
           - php: '8.4'
             sitemaps: 'yes'
+            namedlink: 'yes'
           - php: '8.3'
             sitemaps: 'no'
+            namedlink: 'yes'
+          - php: '8.3'
+            sitemaps: 'yes'
+            namedlink: 'no'
 
     services:
       database:
@@ -94,6 +102,10 @@ jobs:
             composer require --no-update --no-interaction "wilr/silverstripe-googlesitemaps:^4"
             # The site check job (SeoSiteCheckJob) extends a queuedjobs class; its tests skip without it
             composer require --no-update --no-interaction "symbiote/silverstripe-queuedjobs:^6"
+          fi
+          if [ "${{ matrix.namedlink }}" = "yes" ]; then
+            # 3.1 is the first version that can limit the link types; the canonical field needs that
+            composer require --no-update --no-interaction "restruct/silverstripe-namedlinkfield:^3.1"
           fi
           composer update --no-interaction --no-progress
 

@@ -240,6 +240,7 @@ nl:
   Restruct\Silverstripe\SEO\Extensions\SeoSiteTreeExtension:
     CanonicalHelp: 'Alleen als deze pagina een pagina op een andere site dupliceert: de volledige URL van het origineel (https://...). Voor een pagina van deze site: kies die bij Canonieke pagina, die voorgaat. Beide leeg laten en de pagina verwijst naar zichzelf.'
     CanonicalInvalid: 'De canonieke URL moet beginnen met https://, http:// of /.'
+    CanonicalLinkHelp: 'Alleen als deze pagina een andere pagina dupliceert: het origineel, een pagina van deze site (geldt zodra die gepubliceerd is) of de volledige URL van een pagina op een andere site (https://...). Leeg laten en de pagina verwijst naar zichzelf.'
     CanonicalPage: 'Canonieke pagina'
     CanonicalPageHelp: 'Alleen als deze pagina een andere pagina van deze site dupliceert: kies het origineel. Gaat voor op de canonieke URL hieronder, en geldt zodra het origineel gepubliceerd is. Leeg laten en de pagina verwijst naar zichzelf.'
     CanonicalTreeTitle: '{title} ({path})'
@@ -265,6 +266,10 @@ nl:
     SectionStructuredData: 'Gestructureerde gegevens'
     SharingHeader: 'Social media en delen'
     TabTitle: SEO
+  Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField:
+    Type: 'Verwijst naar'
+    TypePage: 'Een pagina van deze site'
+    TypeURL: 'Een URL op een andere site'
   Restruct\Silverstripe\SEO\Forms\SeoChecksField:
     AllPassed: 'Geen problemen, waarschuwingen of tips: alle controles zijn goed.'
     ChangedSince: 'De pagina is sindsdien gewijzigd: controleer opnieuw om bij te werken.'

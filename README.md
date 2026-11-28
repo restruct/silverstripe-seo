@@ -42,13 +42,23 @@ composer require restruct/silverstripe-seo
 vendor/bin/sake db:build --flush
 ```
 
+Recommended alongside it: [restruct/silverstripe-namedlinkfield](https://github.com/restruct/silverstripe-namedlinkfield)
+(^3.1). With it, the canonical target is **one field**: the editor chooses "a page of this site" or "a URL on
+another site" and then picks the page or enters the URL. Without it, the module works the same, with two fields
+instead: a **Canonical page** picker and a **Canonical URL** text field. Both store the same two columns, so
+adding or removing that module changes the form, never the data (see [Canonical URLs](#canonical-urls)).
+
+```bash
+composer require restruct/silverstripe-namedlinkfield:^3.1
+```
+
 The fields appear in the page editor on a tab of their own, **SEO**, right after the Main tab, in three
 sub-tabs (a tab set named `Sections`, so the paths are `Root.SEO.Sections.Checks`, `.Search` and
 `.StructuredData`; their HTML ids and anchors are prefixed with the SEO tab's, `#Root_SEO_Sections_Checks`):
 
 - **Checks**: the SEO checks panel, first and open when the tab opens;
 - **Search and sharing**: the search result preview, then the fields (meta title, meta description, search
-  engine indexing, canonical page and URL, sharing, and core's free-form custom meta tags last);
+  engine indexing, the canonical (one field or two, see Installation), sharing, and core's free-form custom meta tags last);
 - **Structured data**: what search engines get from the page, for editors, and the JSON-LD for admins.
 
 A sub-tab with nothing in it is left out (an unsaved page has no checks and no structured data yet). Core's own
@@ -207,6 +217,10 @@ App\Page\CoursePage:
 The names are the field names: `MetaTitle`, `MetaDescription` (core's, on the same tab), `MetaRobotsNoIndex`,
 `MetaRobotsNoFollow`, `MetaRobotsNoSnippet`, `MetaRobotsNoCache`, `CanonicalPage` (or `CanonicalPageID`),
 `CanonicalURL`, `SEOFBdescription` and `OGImage`. Other names are ignored. Both are lists, so a subclass adds to its parent's; a field in both is hidden.
+With the one canonical field (restruct/silverstripe-namedlinkfield installed), `CanonicalPage` and
+`CanonicalURL` apply to its page picker and its URL input: hiding one leaves a field that offers only the other
+(without a type choice), hiding both removes the field; a read-only one is shown but kept as stored, also when
+the editor saves the other type.
 What the page outputs is not changed by this: a page that generates its title does so with a getter (see
 [Titles, robots and descriptions from code](#titles-robots-and-descriptions-from-code)).
 
@@ -263,6 +277,13 @@ class CoursePage extends Page
   or no longer exists is passed over: the page falls back to the canonical it has without it (the canonical URL
   or its own URL), and the canonical check reports the pick. Picking the page itself is the same as no pick. A
   virtual page copies the pick from its source, like the other fields. `updateSeoCanonicalURL` still runs last.
+- With [restruct/silverstripe-namedlinkfield](https://github.com/restruct/silverstripe-namedlinkfield) ^3.1
+  installed, the two are **one field** (`CanonicalLinkFormField`, named `Canonical`): "a page of this site" (the
+  page picker, saved as `CanonicalPageID`) or "a URL on another site" (saved as `CanonicalURL`). Saving one type
+  empties the other, so only one is stored from then on; what is stored, and its precedence, is the same as with
+  the two fields. The page picker offers **no page anchor**: a canonical names a document, and search engines
+  ignore a `#fragment` in it. A URL on another site is kept as entered, query string included, since that may be
+  what identifies the original there.
 - An action URL is its own canonical: everything after the page's path is kept (`/blog/archive/2024/05/12` for
   a url_handler `archive/$Year!/$Month/$Day`), with the action segment lowercased. On the homepage the `home`
   segment is kept (`/home/archive/...`), since that is where the action lives.

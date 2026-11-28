@@ -240,6 +240,7 @@ en:
   Restruct\Silverstripe\SEO\Extensions\SeoSiteTreeExtension:
     CanonicalHelp: 'Only when this page duplicates a page on another site: the full URL of the original (https://...). For a page of this site, choose it under Canonical page instead, which takes precedence. Leave both empty and the page points to itself.'
     CanonicalInvalid: 'The canonical URL must start with https://, http:// or /.'
+    CanonicalLinkHelp: 'Only when this page duplicates another page: the original, a page of this site (used once it is published) or the full URL of a page on another site (https://...). Leave empty and the page points to itself.'
     CanonicalPage: 'Canonical page'
     CanonicalPageHelp: 'Only when this page duplicates another page of this site: choose the original. It takes precedence over the canonical URL below, and is used once it is published. Leave empty and the page points to itself.'
     CanonicalTreeTitle: '{title} ({path})'
@@ -265,6 +266,10 @@ en:
     SectionStructuredData: 'Structured data'
     SharingHeader: 'Social media and sharing'
     TabTitle: SEO
+  Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField:
+    Type: 'Points to'
+    TypePage: 'A page of this site'
+    TypeURL: 'A URL on another site'
   Restruct\Silverstripe\SEO\Forms\SeoChecksField:
     AllPassed: 'No problems, warnings or tips: every check passed.'
     ChangedSince: 'The page has changed since: re-check to update.'

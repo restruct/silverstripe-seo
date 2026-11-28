@@ -34,6 +34,7 @@
         "wilr/silverstripe-googlesitemaps": "sitemap.xml; pages set to noindex are left out of it automatically",
         "dnadesign/silverstripe-elemental": "content blocks; the page checks read the rendered page, blocks included",
         "symbiote/silverstripe-queuedjobs": "checks the whole site in the background (SeoSiteCheckJob) for the site report; without it, run sake tasks:seo-check-site",
+        "restruct/silverstripe-namedlinkfield": "recommended (^3.1): the canonical target as one field, a page of this site or a URL on another site; without it, a page picker and a URL field",
         "restruct/silverstripe-ai": "optional AI suggestions in a later version"
     },
     "autoload": {
