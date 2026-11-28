@@ -96,5 +96,7 @@ SilverStripe\Admin\LeftAndMain:
   extra_requirements_javascript:
     'silverstripe/admin:thirdparty/bootstrap/js/dist/modal.js': {}
     'restruct/silverstripe-seo:client/dist/js/seo-checks.js': {}
+    # Opens the SEO tab when the URL hash names one of its sub-tabs (the admin opens only the sub-tab)
+    'restruct/silverstripe-seo:client/dist/js/seo-tabs.js': {}
   extra_requirements_css:
     'restruct/silverstripe-seo:client/dist/css/seo-checks.css': {}

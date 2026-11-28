@@ -556,6 +556,9 @@ class SeoSiteTreeExtension extends Extension
             # same as any other tab set of that name on the form. Prefixed with the SEO tab's id instead
             # (Root_SEO_Sections, its tabs Root_SEO_Sections_<name>); the name, and so the path, stays
             $set = TabSet::create('Sections')->setID($outer->ID() . '_Sections');
+            # The admin opens a sub-tab named in the URL hash, but not the SEO tab around it; seo-tabs.js does,
+            # for the tab set with this class
+            $set->addExtraClass('seo-sections');
             $outer->push($set);
         }
         $existing = $set->getChildren()->fieldByName($section);

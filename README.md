@@ -54,7 +54,8 @@ composer require restruct/silverstripe-namedlinkfield:^3.1
 
 The fields appear in the page editor on a tab of their own, **SEO**, right after the Main tab, in three
 sub-tabs (a tab set named `Sections`, so the paths are `Root.SEO.Sections.Checks`, `.Search` and
-`.StructuredData`; their HTML ids and anchors are prefixed with the SEO tab's, `#Root_SEO_Sections_Checks`):
+`.StructuredData`; their HTML ids and anchors are prefixed with the SEO tab's, `#Root_SEO_Sections_Checks`,
+and a URL with such a hash opens the SEO tab on that sub-tab):
 
 - **Checks**: the SEO checks panel, first and open when the tab opens;
 - **Search and sharing**: the search result preview, then the fields (meta title, meta description, search

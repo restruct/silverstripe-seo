@@ -17,6 +17,14 @@ All notable changes to this module are documented here. The format follows
   migrations are unchanged. No page anchor is offered for a canonical. namedlinkfield stays optional (a
   `suggest`); without it the two fields stay. CI runs a leg without it.
 
+### Fixed
+
+- Reloading the page editor with the hash of a SEO sub-tab (`#Root_SEO_Sections_StructuredData`) opens the SEO
+  tab again. The admin opened the sub-tab named in the hash, but left the outer tab set on Main, so the editor
+  did not see it: its hash handling clicks only the named tab's anchor, never the tab around a nested tab set,
+  and the tab state it keeps in sessionStorage is only written on a save or a navigation. `seo-tabs.js` opens
+  the tab(s) around the module's sub-tab set (class `seo-sections`) when the hash names one of its sub-tabs.
+
 ## [0.10.1] - 2026-11-28
 
 Planned as 0.10.1.
