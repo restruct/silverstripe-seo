@@ -104,6 +104,43 @@ class SeoSubTabsTest extends SapphireTest
         $this->assertNotNull($fields->fieldByName('Root.Search.Sections.Search')?->getChildren()->dataFieldByName('MetaTitle'));
     }
 
+    public function testTheSubTabIdsArePrefixedWithTheSeoTab(): void
+    {
+        # The ids are the tabs' anchors (#Root_SEO_Sections_Checks): a tab set or tab of the same name elsewhere on
+        # the form must not get the same id. The paths stay Root.SEO.Sections.<section>
+        $fields = $this->savedPage()->getCMSFields();
+        $this->assertSame('Root_SEO_Sections', $fields->fieldByName('Root.SEO.Sections')->ID());
+        $this->assertSame('Root_SEO_Sections_Checks', $fields->fieldByName('Root.SEO.Sections.Checks')->ID());
+        $this->assertSame('Root_SEO_Sections_Search', $fields->fieldByName('Root.SEO.Sections.Search')->ID());
+        $this->assertSame('Root_SEO_Sections_StructuredData', $fields->fieldByName('Root.SEO.Sections.StructuredData')->ID());
+        # As rendered: the tab panes and the links to them
+        $html = (string) $fields->fieldByName('Root.SEO.Sections')->FieldHolder();
+        foreach (['Checks', 'Search', 'StructuredData'] as $section) {
+            $this->assertStringContainsString('id="Root_SEO_Sections_' . $section . '"', $html, $section);
+            $this->assertStringContainsString('href="#Root_SEO_Sections_' . $section . '"', $html, $section);
+        }
+    }
+
+    public function testTheSubTabIdsFollowSeoTab(): void
+    {
+        SeoTestPage::config()->set('seo_tab', 'Root.Search');
+        $fields = $this->savedPage()->getCMSFields();
+        $this->assertSame('Root_Search_Sections_Checks', $fields->fieldByName('Root.Search.Sections.Checks')->ID());
+        $this->assertSame('Root_Search_Sections_Search', $fields->fieldByName('Root.Search.Sections.Search')->ID());
+    }
+
+    public function testAProjectTabSetOfTheSameNameGetsOtherIds(): void
+    {
+        $fields = $this->savedPage()->getCMSFields();
+        # A project's own tab set "Sections" with a tab "Checks", on Main, and a top-level tab "Checks"
+        $fields->addFieldToTab('Root.Main', TabSet::create('Sections', Tab::create('Checks')));
+        $fields->findOrMakeTab('Root.Checks');
+        $ids = array_map(fn ($path) => $fields->fieldByName($path)->ID(), [
+            'Root.Main.Sections', 'Root.Main.Sections.Checks', 'Root.Checks', 'Root.SEO.Sections', 'Root.SEO.Sections.Checks',
+        ]);
+        $this->assertSame($ids, array_unique($ids), implode(', ', $ids));
+    }
+
     public function testAStructuredDataActionNamesTheSubTab(): void
     {
         # The WebPage's description is core's MetaDescription (labelled "Meta Description"), now on "Search and sharing"
