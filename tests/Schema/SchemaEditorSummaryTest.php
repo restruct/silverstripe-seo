@@ -40,7 +40,7 @@ class SchemaEditorSummaryTest extends SapphireTest
 
     private function preview(SeoTestPage $page): string
     {
-        $field = $page->getCMSFields()->fieldByName('Root.SEO')?->getChildren()->fieldByName('SeoSchemaPreview');
+        $field = $page->getCMSFields()->fieldByName('Root.SEO.Sections.StructuredData')?->getChildren()->fieldByName('SeoSchemaPreview');
         $this->assertNotNull($field, 'the structured data section is on the SEO tab');
         return (string) $field->getContent();
     }

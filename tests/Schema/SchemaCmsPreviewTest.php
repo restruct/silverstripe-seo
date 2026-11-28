@@ -38,9 +38,9 @@ class SchemaCmsPreviewTest extends SapphireTest
 
     private function preview(SeoTestPage $page): ?string
     {
-        $tab = $page->getCMSFields()->fieldByName('Root.SEO');
-        $this->assertNotNull($tab);
-        $field = $tab->getChildren()->fieldByName('SeoSchemaPreview');
+        $this->assertNotNull($page->getCMSFields()->fieldByName('Root.SEO'));
+        # On the SEO tab's own sub-tab (product owner's call, 2026-11-28)
+        $field = $page->getCMSFields()->fieldByName('Root.SEO.Sections.StructuredData')?->getChildren()->fieldByName('SeoSchemaPreview');
         if (!$field) {
             return null;
         }

@@ -45,7 +45,7 @@ class SchemaActionWordingTest extends SapphireTest
         # Core caches field labels per class, not per locale
         DataObject::reset();
         return i18n::with_locale($locale, function () use ($page) {
-            $field = $page->getCMSFields()->fieldByName('Root.SEO')?->getChildren()->fieldByName('SeoSchemaPreview');
+            $field = $page->getCMSFields()->fieldByName('Root.SEO.Sections.StructuredData')?->getChildren()->fieldByName('SeoSchemaPreview');
             $this->assertNotNull($field);
             return (string) $field->getContent();
         });

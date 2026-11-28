@@ -22,7 +22,7 @@ class SeoChecksPanelTest extends ChecksTestCase
     private function panel($page): SeoChecksField
     {
         $field = $page->getCMSFields()->dataFieldByName('SeoChecks')
-            ?? $page->getCMSFields()->fieldByName('Root.SEO')?->getChildren()->fieldByName('SeoChecks');
+            ?? $page->getCMSFields()->fieldByName('Root.SEO.Sections.Checks')?->getChildren()->fieldByName('SeoChecks');
         $this->assertInstanceOf(SeoChecksField::class, $field);
         return $field;
     }
@@ -30,14 +30,17 @@ class SeoChecksPanelTest extends ChecksTestCase
     public function testThePanelAndThePreviewOpenTheSeoTab(): void
     {
         $page = $this->page();
-        $tab = $page->getCMSFields()->fieldByName('Root.SEO');
-        $this->assertInstanceOf(SeoChecksField::class, $tab->getChildren()->fieldByName('SeoChecks'));
-        $this->assertInstanceOf(SeoSnippetPreviewField::class, $tab->getChildren()->fieldByName('SeoSnippetPreview'));
-        # The checks first, then the search result preview, then the fields
-        $names = array_map(fn ($f) => $f->getName(), $tab->getChildren()->toArray());
-        $this->assertSame(['SeoChecks', 'SeoSnippetPreview'], array_slice($names, 0, 2));
+        # In sub-tabs (product owner's call, 2026-11-28): the checks on the first, the search result preview at
+        # the top of "Search and sharing", before the fields
+        $fields = $page->getCMSFields();
+        $checks = $fields->fieldByName('Root.SEO.Sections.Checks');
+        $search = $fields->fieldByName('Root.SEO.Sections.Search');
+        $this->assertInstanceOf(SeoChecksField::class, $checks->getChildren()->fieldByName('SeoChecks'));
+        $this->assertInstanceOf(SeoSnippetPreviewField::class, $search->getChildren()->fieldByName('SeoSnippetPreview'));
+        $names = array_map(fn ($f) => $f->getName(), $search->getChildren()->toArray());
+        $this->assertSame(['SeoSnippetPreview'], array_slice($names, 0, 1));
         # Not a data field: nothing is saved from it
-        $this->assertFalse($tab->getChildren()->fieldByName('SeoChecks')->hasData());
+        $this->assertFalse($checks->getChildren()->fieldByName('SeoChecks')->hasData());
     }
 
     public function testNoPanelOnARedirectorOrAnUnsavedPage(): void
@@ -158,7 +161,7 @@ class SeoChecksPanelTest extends ChecksTestCase
     public function testTheSnippetPreviewIsRenderedServerSide(): void
     {
         $page = $this->page(['MetaTitle' => 'Pottery for beginners', 'URLSegment' => 'pottery']);
-        $html = (string) $page->getCMSFields()->fieldByName('Root.SEO')->getChildren()
+        $html = (string) $page->getCMSFields()->fieldByName('Root.SEO.Sections.Search')->getChildren()
             ->fieldByName('SeoSnippetPreview')->FieldHolder();
         $this->assertStringContainsString('Pottery for beginners | Example Site', $html);
         $this->assertStringContainsString('pottery', $html);
@@ -171,7 +174,7 @@ class SeoChecksPanelTest extends ChecksTestCase
         DescriptionLengthCheck::config()->set('min_length', 33);
         DescriptionLengthCheck::config()->set('max_length', 144);
         $page = $this->page();
-        $field = $page->getCMSFields()->fieldByName('Root.SEO')->getChildren()->fieldByName('SeoSnippetPreview');
+        $field = $page->getCMSFields()->fieldByName('Root.SEO.Sections.Search')->getChildren()->fieldByName('SeoSnippetPreview');
         $config = $field->getClientConfig();
 
         $this->assertSame(555, $config['title']['maxPixels']);

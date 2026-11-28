@@ -95,12 +95,13 @@ class SeoCmsFieldsTest extends SapphireTest
         $this->logInWithPermission('ADMIN');
         $page = SeoTestPage::create(['Title' => 'About us']);
         $page->write();
-        $tab = $page->getCMSFields()->fieldByName('Root.SEO');
-
-        # The checks panel and the preview open the tab, then the fields
+        # In sub-tabs (product owner's call, 2026-11-28): the panel on "Checks", the preview opens "Search and
+        # sharing", then the fields; the structured data on a sub-tab of its own, without the heading
+        $fields = $page->getCMSFields();
+        $this->assertSame(['SeoChecks'], array_values(array_map(fn ($f) => $f->getName(), $fields->fieldByName('Root.SEO.Sections.Checks')->getChildren()->toArray())));
+        $tab = $fields->fieldByName('Root.SEO.Sections.Search');
         $names = array_values(array_map(fn ($f) => $f->getName(), $tab->getChildren()->toArray()));
         $this->assertSame([
-            'SeoChecks',
             'SeoSnippetPreview',
             'MetaTitle',
             'MetaDescription',
@@ -111,9 +112,8 @@ class SeoCmsFieldsTest extends SapphireTest
             'SEOFBdescription',
             'OGImage',
             'ExtraMeta',
-            'SeoSchemaHeader',
-            'SeoSchemaPreview',
         ], $names);
+        $this->assertSame(['SeoSchemaPreview'], array_values(array_map(fn ($f) => $f->getName(), $fields->fieldByName('Root.SEO.Sections.StructuredData')->getChildren()->toArray())));
     }
 
     public function testTheTabIsConfigurable(): void
@@ -140,7 +140,7 @@ class SeoCmsFieldsTest extends SapphireTest
         $fields = $page->getCMSFields();
 
         $this->assertNull($fields->fieldByName('SeoRobotsHeader'), 'no separate heading above the checkboxes');
-        $group = $fields->fieldByName('Root.SEO')->getChildren()->fieldByName('SeoRobots');
+        $group = $fields->fieldByName('Root.SEO.Sections.Search')->getChildren()->fieldByName('SeoRobots');
         $this->assertInstanceOf(CompositeField::class, $group);
         $this->assertSame('Search engine indexing', $group->Title());
         $children = array_map(fn ($f) => $f->getName(), $group->getChildren()->toArray());
