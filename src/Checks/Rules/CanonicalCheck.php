@@ -2,6 +2,8 @@
 
 namespace Restruct\Silverstripe\SEO\Checks\Rules;
 
+use Restruct\Silverstripe\SEO\Extensions\SeoSiteTreeExtension;
+use Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField;
 use Restruct\Silverstripe\SEO\Checks\AbstractCheck;
 use Restruct\Silverstripe\SEO\Checks\CheckResult;
 use Restruct\Silverstripe\SEO\Checks\PageAnalysis;
@@ -58,6 +60,18 @@ class CanonicalCheck extends AbstractCheck
         );
     }
 
+    /**
+     * The label of the canonical field the editor sees, as a message translated when shown: the one field
+     * (CanonicalLinkFormField, with restruct/silverstripe-namedlinkfield), labelled as the canonical URL, or else
+     * the page picker of the two fields. The same labels as SeoSiteTreeExtension::updateFieldLabels().
+     */
+    protected function canonicalFieldLabel(): array
+    {
+        return class_exists(CanonicalLinkFormField::class)
+            ? $this->_t(SeoSiteTreeExtension::class . '.CanonicalURL', 'Canonical URL')
+            : $this->_t(SeoSiteTreeExtension::class . '.CanonicalPage', 'Canonical page');
+    }
+
     public function run(PageAnalysis $analysis): CheckResult
     {
         # A canonical page picked in the tree that cannot be used: the page silently points to itself (or to its
@@ -68,14 +82,18 @@ class CanonicalCheck extends AbstractCheck
             return $this->fail(
                 $this->_t(__CLASS__ . '.PageUnpublished', 'The page chosen as canonical page is not published, so this page does not point to it yet.'),
                 [(string) $picked->Title],
-                $this->_t(__CLASS__ . '.PageUnpublishedFix', 'Publish the chosen page, or choose another one under Canonical page.')
+                $this->_t(__CLASS__ . '.PageUnpublishedFix', 'Publish the chosen page, or choose another one under {field}.', [
+                    'field' => $this->canonicalFieldLabel(),
+                ])
             );
         }
         if ($state === 'missing') {
             return $this->fail(
                 $this->_t(__CLASS__ . '.PageMissing', 'The page chosen as canonical page no longer exists, so this page does not point to it.'),
                 [],
-                $this->_t(__CLASS__ . '.PageMissingFix', 'Choose another page under Canonical page, or empty the field.')
+                $this->_t(__CLASS__ . '.PageMissingFix', 'Choose another page under {field}, or empty the field.', [
+                    'field' => $this->canonicalFieldLabel(),
+                ])
             );
         }
 

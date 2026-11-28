@@ -15,7 +15,8 @@ All notable changes to this module are documented here. The format follows
   empties the other. The picked page still wins and falls back when unpublished or deleted, `seo_hidden_fields`
   and `seo_readonly_fields` (both names) apply to its two parts, a virtual page shows it read-only, and the
   migrations are unchanged. No page anchor is offered for a canonical. namedlinkfield stays optional (a
-  `suggest`); without it the two fields stay. CI runs a leg without it.
+  `suggest`); without it the two fields stay. CI runs a leg without it. The canonical check's fix texts name
+  the field the editor sees: the one field's label, or the Canonical page picker of the two.
 
 ### Fixed
 
