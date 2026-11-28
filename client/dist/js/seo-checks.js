@@ -15,6 +15,7 @@
 //   for it (data-seo-auto-recheck="1"), never the endpoint's answer, and a flag on the form element stops it
 //   even if the server kept asking. A page whose render fails stays stale, and without this the answer
 //   re-checked itself in a loop; the failure now stays shown with the Re-check button.
+//   Open folds (data-seo-fold) and the scroll position of the content area are carried over to the new panel.
 // - The icon controls of a finding (.seo-checks__tip) get the admin's Bootstrap tooltip; "About this check"
 //   (.seo-checks__about) opens the module's spec of the check in a Bootstrap modal, rendered by the CMS endpoint.
 //   Both are the admin's own Bootstrap 5 (tooltip.js is loaded by the admin, modal.js by this module's config),
@@ -84,6 +85,40 @@
           self.data('seoTimer', null);
           self.send(self.attr('data-recheck-url'), {});
         }, RECHECK_DELAY));
+      },
+
+      // What the editor had open and where the content area was scrolled to, before the panel is replaced:
+      // the keys (data-seo-fold) of the open folds, and the scroll position of the CMS content area
+      uiState: function () {
+        var folds = [];
+        this.find('details').each(function () {
+          var key = this.getAttribute('data-seo-fold');
+          if (this.open && key) {
+            folds.push(key);
+          }
+        });
+        var scroller = this.closest('.panel--scrollable, .cms-content-fields');
+        return {
+          folds: folds,
+          scroller: scroller.length ? scroller : null,
+          top: scroller.length ? scroller.scrollTop() : 0
+        };
+      },
+
+      // The same folds open in the fresh panel, and the content area back where it was
+      restoreUiState: function (fresh, state) {
+        if (!state) {
+          return;
+        }
+        fresh.find('details').each(function () {
+          var key = this.getAttribute('data-seo-fold');
+          if (key && state.folds.indexOf(key) !== -1) {
+            this.open = true;
+          }
+        });
+        if (state.scroller) {
+          state.scroller.scrollTop(state.top);
+        }
       },
 
       // A message the server translated and put in a data-msg-* attribute, with {name} placeholders filled in
@@ -192,7 +227,11 @@
           if (response && typeof response.panel === 'string') {
             // The server rendered and escaped this markup; it replaces the panel, and the new element matches
             // this rule again (with data-seo-auto-recheck="0", so it does not re-check)
-            self.replaceWith($($.parseHTML($.trim(response.panel))));
+            // The folds the editor opened stay open, and the content area does not jump
+            var state = self.uiState();
+            var fresh = $($.parseHTML($.trim(response.panel)));
+            self.replaceWith(fresh);
+            self.restoreUiState(fresh, state);
           } else {
             self.showFailure(self.message('data-msg-failed', 'Check failed (HTTP {status}).', {status: 200}), response);
           }

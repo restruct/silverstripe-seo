@@ -71,9 +71,10 @@
 
     <%-- Passed checks fold away under their count: each under its pass title, so the list reads as what is right.
          Ignored checks are listed in the same fold, after the passed ones, each with its icon button to check it
-         again (product owner's call, 2026-11-28: no block of their own) --%>
+         again (product owner's call, 2026-11-28: no block of their own). data-seo-fold is the key the script
+         reopens it by after a re-check or an ignore --%>
     <% if $HasPassedList %>
-        <details class="seo-checks__passed">
+        <details class="seo-checks__passed" data-seo-fold="passed">
             <summary>$PassedSummary</summary>
             <ul class="seo-checks__list">
                 <% loop $Passed %>
