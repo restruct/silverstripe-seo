@@ -930,7 +930,11 @@ and three descriptions, and shows them as options. Clicking one puts it in its f
 result preview follows, and nothing is stored until the page is saved. The editor decides; nothing is filled in
 automatically.
 
+restruct/silverstripe-ai is not public yet and is not on Packagist: a project needs read access to its repository
+and a `vcs` repository entry before it can require it. Without it, the button simply does not appear.
+
 ```bash
+composer config repositories.silverstripe-ai vcs https://github.com/restruct/silverstripe-ai.git
 composer require restruct/silverstripe-ai:^0.4.1
 ```
 
