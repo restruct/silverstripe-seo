@@ -116,7 +116,8 @@ class SeoSiteConfigExtension extends Extension
             HeaderField::create(
                 'SeoOrgHeader',
                 _t(__CLASS__ . '.SeoOrgHeader', 'Organisation contact details'),
-                3
+                # Level 2, like the page SEO tab's section headings (product owner, 2026-11-30)
+                2
             ),
             LiteralField::create('SeoOrgIntro', '<p class="form__field-description">' . Convert::raw2xml(_t(
                 __CLASS__ . '.SeoOrgIntro',
