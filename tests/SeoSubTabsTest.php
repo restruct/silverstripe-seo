@@ -12,6 +12,7 @@ use SilverStripe\Forms\TabSet;
 use SilverStripe\i18n\i18n;
 use SilverStripe\SiteConfig\SiteConfig;
 use Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField;
+use Restruct\Silverstripe\SEO\AI\MetaSuggester;
 
 /**
  * The SEO tab holds sub-tabs (product owner's call, 2026-11-28; as the old liveseo module had them): "Checks"
@@ -72,6 +73,9 @@ class SeoSubTabsTest extends SapphireTest
             'SeoSnippetPreview',
             'MetaTitle',
             'MetaDescription',
+            # The AI suggestions under the description, with the optional restruct/silverstripe-ai (phase 7, product
+            # owner's approval, 2026-11-30); an admin gets it even with AI off (disabled, with the reason)
+            ...(class_exists(MetaSuggester::class) ? ['SeoMetaSuggest'] : []),
             'SeoRobots',
             # One canonical field with restruct/silverstripe-namedlinkfield, else two (product owner's call,
             # 2026-11-28)

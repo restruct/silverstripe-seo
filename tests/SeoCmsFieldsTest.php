@@ -16,6 +16,7 @@ use SilverStripe\i18n\i18n;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\SiteConfig\SiteConfig;
 use Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField;
+use Restruct\Silverstripe\SEO\AI\MetaSuggester;
 
 /**
  * SS6's SiteTree scaffolds every database field an extension adds, before updateCMSFields runs. A module that
@@ -106,6 +107,9 @@ class SeoCmsFieldsTest extends SapphireTest
             'SeoSnippetPreview',
             'MetaTitle',
             'MetaDescription',
+            # The AI suggestions under the description, with the optional restruct/silverstripe-ai (phase 7, product
+            # owner's approval, 2026-11-30); an admin gets it even with AI off (disabled, with the reason)
+            ...(class_exists(MetaSuggester::class) ? ['SeoMetaSuggest'] : []),
             'SeoRobots',
             # One canonical field with restruct/silverstripe-namedlinkfield, else two (product owner's call,
             # 2026-11-28)
