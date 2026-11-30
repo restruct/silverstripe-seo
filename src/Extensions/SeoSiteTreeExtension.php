@@ -422,24 +422,34 @@ class SeoSiteTreeExtension extends Extension
                 'Shown when the page is shared on social media or in chat apps. Best at 1200 x 630 pixels. Leave empty to use the site default.'
             ));
 
+        # Rendered as the admin renders a CheckboxSetField's options (product owner's review, 2026-11-30): a
+        # form-check item each, not a form group each, so the admin spaces them as a tight list, each
+        # description directly under its own checkbox. Separate boolean columns, so separate fields still
+        $robotsCheckbox = fn (CheckboxField $field) => $field->setFieldHolderTemplate(
+            'Restruct\\Silverstripe\\SEO\\Forms\\SeoRobotsCheckbox_holder'
+        );
+
         $extraFields = [
             # One group, titled in the label column, the checkboxes stacked in the field column with each
             # description under its own label. Separate checkboxes under a heading left an empty label column in
             # front of each; nested in a CompositeField the admin styles align them with the other fields
             CompositeField::create(
-                CheckboxField::create('MetaRobotsNoIndex', $page->fieldLabel('MetaRobotsNoIndex'))
+                $robotsCheckbox(CheckboxField::create('MetaRobotsNoIndex', $page->fieldLabel('MetaRobotsNoIndex'))
                     ->setDescription(_t(
                         __CLASS__ . '.NoIndexHelp',
                         'The page stays reachable, but asks search engines not to list it. It is also left out of the sitemap.'
-                    )),
-                CheckboxField::create('MetaRobotsNoFollow', $page->fieldLabel('MetaRobotsNoFollow')),
-                CheckboxField::create('MetaRobotsNoSnippet', $page->fieldLabel('MetaRobotsNoSnippet')),
-                CheckboxField::create('MetaRobotsNoCache', $page->fieldLabel('MetaRobotsNoCache'))
-            )->setName('SeoRobots')->setTitle(_t(__CLASS__ . '.RobotsHeader', 'Search engine indexing')),
+                    ))),
+                $robotsCheckbox(CheckboxField::create('MetaRobotsNoFollow', $page->fieldLabel('MetaRobotsNoFollow'))),
+                $robotsCheckbox(CheckboxField::create('MetaRobotsNoSnippet', $page->fieldLabel('MetaRobotsNoSnippet'))),
+                $robotsCheckbox(CheckboxField::create('MetaRobotsNoCache', $page->fieldLabel('MetaRobotsNoCache')))
+            )->setName('SeoRobots')->setTitle(_t(__CLASS__ . '.RobotsHeader', 'Search engine indexing'))
+                # The checkbox set's optionset wrapper around them
+                ->setTemplate('Restruct\\Silverstripe\\SEO\\Forms\\SeoRobotsGroup'),
             # The canonical target: one field (a page or a URL) with restruct/silverstripe-namedlinkfield, else the
             # page tree and the URL input as two fields. The same two columns either way
             ...$this->canonicalFields(),
-            HeaderField::create('SeoSharingHeader', _t(__CLASS__ . '.SharingHeader', 'Social media and sharing'), 4),
+            # Level 2: a section of the sub-tab, the sub-tab's top level (product owner's review, 2026-11-30)
+            HeaderField::create('SeoSharingHeader', _t(__CLASS__ . '.SharingHeader', 'Social media and sharing'), 2),
             TextareaField::create('SEOFBdescription', $page->fieldLabel('SEOFBdescription'))
                 ->setRows(3)
                 ->setDescription(_t(

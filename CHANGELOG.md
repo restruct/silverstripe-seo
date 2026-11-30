@@ -6,6 +6,16 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Layout, from the product owner's review of 2026-11-30:
+  - The check panel's group titles take the admin's h2 size and weight; the panel keeps only their spacing (at
+    1rem/600 they still looked like the old h4).
+  - "Social media and sharing" on the Search sub-tab is a level 2 heading (was 4), as the sub-tab's section.
+  - The robots checkboxes (noindex, nofollow, nosnippet, noarchive) are a tight list: rendered as the admin's
+    checkbox set items, not a form group each (~40px apart), with the noindex description directly under its
+    checkbox. Markup only, no module CSS; the four fields and their columns are unchanged.
+
 ## [0.11.0] - 2026-11-28
 
 ### Added
