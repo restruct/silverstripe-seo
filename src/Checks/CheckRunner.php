@@ -137,23 +137,20 @@ class CheckRunner
      */
     public function collect(SiteTree $page, ?Member $member, ?SiteData $site = null): array
     {
-        if (!PageEligibility::singleton()->isEligible($page, 'seo')) {
-            return [];
-        }
-        $draft = Versioned::get_by_stage(SiteTree::class, Versioned::DRAFT)->byID($page->ID);
-        if (!$draft instanceof SiteTree) {
+        $draft = $this->eligibleDraft($page);
+        if (!$draft) {
             return [];
         }
 
         # Field values and site lookups are read in the draft stage, as the render is
-        $entries = Versioned::withVersionedMode(function () use ($draft, $member, $site) {
-            Versioned::set_stage(Versioned::DRAFT);
-
+        $entries = $this->inDraftStage(function () use ($draft, $member, $site) {
             # Shared by the pages of a run when the caller passes one: what it computes about other pages is kept
             $site ??= SiteData::create();
             $noindex = PageAnalysis::create($draft, null, $site)->isNoindex();
-            $render = $noindex ? null : PageRenderer::singleton()->render($draft, Versioned::DRAFT, $member);
-            $analysis = PageAnalysis::create($draft, $render, $site);
+            $analysis = $noindex
+                ? PageAnalysis::create($draft, null, $site)
+                : $this->renderedAnalysis($draft, $member, $site);
+            $render = $analysis->getRender();
 
             $entries = [];
             if ($render && !$analysis->isRendered()) {
@@ -169,6 +166,57 @@ class CheckRunner
         });
 
         return SeoCheckResult::applyIgnores($page, $entries);
+    }
+
+    /**
+     * The draft of the page rendered as $member, the way the checks render it, handed to $use inside the draft
+     * stage; null when the page is not eligible ({@see PageEligibility}) or has no draft. Unlike the checks, a
+     * page that asks not to be indexed is rendered as well. For other features that read the rendered page (the
+     * AI suggestions for the meta title and description), so there is one render path.
+     *
+     * @template T
+     * @param callable(PageAnalysis): T $use
+     * @return T|null
+     */
+    public function withRenderedDraft(SiteTree $page, ?Member $member, callable $use): mixed
+    {
+        $draft = $this->eligibleDraft($page);
+        if (!$draft) {
+            return null;
+        }
+        return $this->inDraftStage(fn () => $use($this->renderedAnalysis($draft, $member, SiteData::create())));
+    }
+
+    /**
+     * The page as it is in the draft stage, or null when the checks leave its type alone or it has no draft.
+     */
+    protected function eligibleDraft(SiteTree $page): ?SiteTree
+    {
+        if (!PageEligibility::singleton()->isEligible($page, 'seo')) {
+            return null;
+        }
+        $draft = Versioned::get_by_stage(SiteTree::class, Versioned::DRAFT)->byID($page->ID);
+        return $draft instanceof SiteTree ? $draft : null;
+    }
+
+    /**
+     * Run $callback with the reading mode set to the draft stage, restored afterwards.
+     */
+    protected function inDraftStage(callable $callback): mixed
+    {
+        return Versioned::withVersionedMode(function () use ($callback) {
+            Versioned::set_stage(Versioned::DRAFT);
+            return $callback();
+        });
+    }
+
+    /**
+     * The draft rendered in-process as $member (null: an anonymous visitor), parsed for the checks.
+     */
+    protected function renderedAnalysis(SiteTree $draft, ?Member $member, SiteData $site): PageAnalysis
+    {
+        $render = PageRenderer::singleton()->render($draft, Versioned::DRAFT, $member);
+        return PageAnalysis::create($draft, $render, $site);
     }
 
     /**
