@@ -6,6 +6,8 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-11-30
+
 ### Fixed
 
 - Layout, from the product owner's review of 2026-11-30:
