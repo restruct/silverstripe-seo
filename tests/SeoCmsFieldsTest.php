@@ -163,6 +163,49 @@ class SeoCmsFieldsTest extends SapphireTest
         $this->assertMatchesRegularExpression('#MetaRobotsNoIndex.*?form-check-label.*?form__field-description#s', $html);
     }
 
+    public function testTheRobotsCheckboxesAreATightListAsInACheckboxSet(): void
+    {
+        # Product owner's review, 2026-11-30: each checkbox as a full form group gave a ~40px rhythm and a large
+        # gap around the noindex description. The admin's checkbox set markup (an optionset wrapper, a form-check
+        # item per option) is styled natively as a tight list; the description sits in its item, under the label
+        $page = SeoTestPage::create(['Title' => 'About us']);
+        $page->write();
+        $group = $page->getCMSFields()->fieldByName('Root.SEO.Sections.Search')->getChildren()->fieldByName('SeoRobots');
+        $themes = SSViewer::get_themes();
+        SSViewer::set_themes(LeftAndMain::config()->get('admin_themes'));
+        try {
+            $html = (string) $group->FieldHolder();
+        } finally {
+            SSViewer::set_themes($themes);
+        }
+
+        $this->assertMatchesRegularExpression('#<div class="optionset checkboxset">#', $html);
+        # The group's own holder is the only form group: no nested one per checkbox
+        $this->assertSame(1, preg_match_all('#class="form-group\b#', $html));
+        foreach (['MetaRobotsNoIndex', 'MetaRobotsNoFollow', 'MetaRobotsNoSnippet', 'MetaRobotsNoCache'] as $name) {
+            $this->assertMatchesRegularExpression(
+                '#<div id="(?:Form_[A-Za-z]+_)?' . $name . '_Holder" class="[^"]*\bform-check\b[^"]*">\s*<label class="form-label form-check-label">\s*<input[^>]*name="' . $name . '"#',
+                $html,
+                "$name as a checkbox set item"
+            );
+        }
+        # The description inside the noindex item, after its label, before the next item
+        $this->assertMatchesRegularExpression(
+            '#\bMetaRobotsNoIndex_Holder"[^>]*>\s*<label[^>]*>.*?</label>\s*<p class="form__field-description form-text"[^>]*>[^<]*sitemap\.</p>\s*</div>#s',
+            $html
+        );
+    }
+
+    public function testTheSubTabSectionHeadingsAreLevelTwo(): void
+    {
+        # Product owner's review, 2026-11-30: a section heading on a sub-tab is an h2, as the sub-tab's top level
+        $page = SeoTestPage::create(['Title' => 'About us']);
+        $page->write();
+        $header = $page->getCMSFields()->fieldByName('Root.SEO.Sections.Search')->getChildren()->fieldByName('SeoSharingHeader');
+        $this->assertSame(2, $header->getHeadingLevel());
+        $this->assertMatchesRegularExpression('#<h2[^>]*>\s*Social media and sharing\s*</h2>#', (string) $header->FieldHolder());
+    }
+
     public function testRedirectorPagesGetNoSeoFields(): void
     {
         # A redirector page never renders: robots, canonical and sharing fields would do nothing there
