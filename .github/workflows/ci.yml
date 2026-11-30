@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    name: SS6 / PHP ${{ matrix.php }} / sitemaps ${{ matrix.sitemaps }} / namedlinkfield ${{ matrix.namedlink }}
+    name: SS6 / PHP ${{ matrix.php }} / sitemaps ${{ matrix.sitemaps }} / namedlinkfield ${{ matrix.namedlink }} / ai ${{ matrix.ai }}
     runs-on: ubuntu-latest
 
     strategy:
@@ -19,19 +19,30 @@ jobs:
         # them, so the `Only: moduleexists` config and the tests' skip paths are exercised as well.
         # The same for the optional restruct/silverstripe-namedlinkfield: with it the canonical target is one
         # field, without it two (CanonicalLinkFormField), so one leg runs without it.
+        # The optional restruct/silverstripe-ai (the meta title and description suggestions) the other way round:
+        # the legs above run without it (no button, the endpoint answers 404), one leg with it (MetaSuggester with a
+        # fake provider; no API key, no call to a provider).
         include:
           - php: '8.3'
             sitemaps: 'yes'
             namedlink: 'yes'
+            ai: 'no'
           - php: '8.4'
             sitemaps: 'yes'
             namedlink: 'yes'
+            ai: 'no'
           - php: '8.3'
             sitemaps: 'no'
             namedlink: 'yes'
+            ai: 'no'
           - php: '8.3'
             sitemaps: 'yes'
             namedlink: 'no'
+            ai: 'no'
+          - php: '8.3'
+            sitemaps: 'yes'
+            namedlink: 'yes'
+            ai: 'yes'
 
     services:
       database:
@@ -74,6 +85,10 @@ jobs:
         # The module needs a booted Silverstripe app to be tested. It is required through a PATH repository,
         # symlinked on purpose: /tests is export-ignore in .gitattributes, so a dist install has no tests.
         # A path dependency's autoload-dev is not loaded, hence the test namespace in the host's autoload-dev.
+        env:
+          # restruct/silverstripe-ai is not on Packagist: the ai leg installs it from its GitHub repository, which
+          # needs a token with read access to it (repository secret AI_MODULE_TOKEN). Empty on the other legs
+          AI_MODULE_TOKEN: ${{ matrix.ai == 'yes' && secrets.AI_MODULE_TOKEN || '' }}
         run: |
           mkdir -p app-host
           cd app-host
@@ -106,6 +121,15 @@ jobs:
           if [ "${{ matrix.namedlink }}" = "yes" ]; then
             # 3.1 is the first version that can limit the link types; the canonical field needs that
             composer require --no-update --no-interaction "restruct/silverstripe-namedlinkfield:^3.1"
+          fi
+          if [ "${{ matrix.ai }}" = "yes" ]; then
+            if [ -z "$AI_MODULE_TOKEN" ]; then
+              echo "::error::The ai leg needs the AI_MODULE_TOKEN secret (read access to restruct/silverstripe-ai)"
+              exit 1
+            fi
+            composer config --auth github-oauth.github.com "$AI_MODULE_TOKEN"
+            composer config repositories.ai vcs https://github.com/restruct/silverstripe-ai
+            composer require --no-update --no-interaction "restruct/silverstripe-ai:^0.4.1"
           fi
           composer update --no-interaction --no-progress
 
