@@ -24,6 +24,8 @@
 //   published spec in a new tab (a module check; a project's check has a button and no published spec).
 // - The preview (.seo-snippet) follows the Title, Meta title and Meta description fields on every keystroke,
 //   with the thresholds and width table the server put in data-seo-config.
+// - The AI suggestions (.seo-suggest, only with the optional restruct/silverstripe-ai) ask the CMS endpoint for
+//   meta titles and descriptions and show them as options; a click fills the field, unsaved until the page is.
 (function ($) {
   $.entwine('restruct.seo', function ($) {
     // How long to wait before re-checking, so a stale panel and the submit event of the same save collapse
@@ -367,6 +369,147 @@
           'seo-snippet__meter--over',
           description.length > 0 && (description.length < config.description.min || description.length > config.description.max)
         );
+      }
+    });
+
+    // --- AI suggestions for the meta title and description ------------------------------------------------------
+
+    // The button under the meta description (SeoMetaSuggestField, only with the optional AI module). The endpoint
+    // answers {titles: [...], descriptions: [...]} (plus a message when there are none) or {error, message}; a
+    // refusal by the shared guards is AdminController's {errors: [{value}]}. Suggestions are set as text, never
+    // as markup: they are the model's output
+    $('.cms-edit-form .seo-suggest').entwine({
+      // A message the server translated and put in a data-msg-* attribute, with {name} placeholders filled in
+      suggestMessage: function (attribute, fallback, params) {
+        var text = this.attr(attribute) || fallback;
+        $.each(params || {}, function (key, value) {
+          text = text.split('{' + key + '}').join(String(value));
+        });
+        return text;
+      },
+
+      // The fields the suggestions may fill, as the server decided ('title', 'description')
+      suggestTargets: function () {
+        return String(this.attr('data-seo-targets') || '').split(' ');
+      },
+
+      requestSuggestions: function () {
+        var self = this;
+        var form = this.closest('form');
+        var url = this.attr('data-suggest-url');
+        var data = {
+          ID: form.find(':input[name=ID]').val(),
+          SecurityID: form.find(':input[name=SecurityID]').val()
+        };
+        if (!url || !data.ID || !data.SecurityID || this.hasClass('seo-suggest--busy')) {
+          return;
+        }
+        this.addClass('seo-suggest--busy');
+        this.find('.seo-suggest__button').prop('disabled', true);
+        this.find('.seo-suggest__results').empty();
+        this.find('.seo-suggest__status').text(this.suggestMessage('data-msg-loading', 'Loading...'));
+        $.ajax({
+          url: url,
+          type: 'POST',
+          data: data,
+          dataType: 'json'
+        }).done(function (response) {
+          self.suggestDone();
+          if (response && (Array.isArray(response.titles) || Array.isArray(response.descriptions))) {
+            self.showSuggestions(response);
+          } else {
+            self.showSuggestError(self.suggestMessage('data-msg-failed', 'No suggestions (HTTP {status}).', {status: 200}), response);
+          }
+        }).fail(function (xhr) {
+          self.suggestDone();
+          var reason = '';
+          try {
+            var body = JSON.parse(xhr.responseText) || {};
+            reason = body.message ? String(body.message)
+              : (body.errors && body.errors[0] && body.errors[0].value ? String(body.errors[0].value) : '');
+          } catch (err) {
+            reason = '';
+          }
+          self.showSuggestError(
+            reason || self.suggestMessage('data-msg-failed', 'No suggestions (HTTP {status}).', {status: xhr.status}),
+            {status: xhr.status, body: xhr.responseText}
+          );
+        });
+      },
+
+      suggestDone: function () {
+        this.removeClass('seo-suggest--busy');
+        this.find('.seo-suggest__button').prop('disabled', false);
+        this.find('.seo-suggest__status').text('');
+      },
+
+      // Shown inline, and logged, so a failed request never fails silently
+      showSuggestError: function (text, detail) {
+        this.find('.seo-suggest__results').empty().append(el('p', 'seo-suggest__error').text(text));
+        if (window.console && window.console.error) {
+          window.console.error('[seo-suggest] ' + text, detail);
+        }
+      },
+
+      // One group per field, each suggestion a button that fills that field
+      showSuggestions: function (response) {
+        var results = this.find('.seo-suggest__results').empty();
+        var targets = this.suggestTargets();
+        var groups = [
+          {target: 'title', field: 'MetaTitle', items: response.titles, label: this.suggestMessage('data-msg-titles', 'Meta title')},
+          {target: 'description', field: 'MetaDescription', items: response.descriptions, label: this.suggestMessage('data-msg-descriptions', 'Meta description')}
+        ];
+        var shown = 0;
+        groups.forEach(function (group) {
+          if (targets.indexOf(group.target) === -1 || !Array.isArray(group.items) || !group.items.length) {
+            return;
+          }
+          var list = el('ul', 'seo-suggest__list');
+          group.items.forEach(function (text) {
+            list.append(el('li').append(
+              el('button', 'btn btn-link seo-suggest__option')
+                .attr({type: 'button', 'data-field': group.field})
+                .text(String(text))
+            ));
+            shown++;
+          });
+          results.append(el('p', 'seo-suggest__label').text(group.label), list);
+        });
+        if (!shown) {
+          this.showSuggestError(response.message || this.suggestMessage('data-msg-failed', 'No suggestions (HTTP {status}).', {status: 200}), response);
+          return;
+        }
+        results.prepend(el('p', 'seo-suggest__hint').text(this.suggestMessage('data-msg-pick', '')));
+      },
+
+      // The field gets the text as if typed: an input event updates the search result preview (the form's
+      // oninput rule below), a change event lets the admin's change tracker mark the form unsaved
+      fillField: function (name, text) {
+        var input = this.closest('form').find(':input[name=' + name + ']');
+        if (!input.length || input.prop('readonly') || input.prop('disabled')) {
+          return false;
+        }
+        input.val(text).trigger('input').trigger('change');
+        return true;
+      }
+    });
+
+    $('.cms-edit-form .seo-suggest .seo-suggest__button').entwine({
+      onclick: function (e) {
+        e.preventDefault();
+        this.closest('.seo-suggest').requestSuggestions();
+      }
+    });
+
+    $('.cms-edit-form .seo-suggest .seo-suggest__option').entwine({
+      onclick: function (e) {
+        e.preventDefault();
+        var holder = this.closest('.seo-suggest');
+        if (holder.fillField(this.attr('data-field'), this.text())) {
+          this.closest('.seo-suggest__list').find('.seo-suggest__option').removeClass('seo-suggest__option--picked');
+          this.addClass('seo-suggest__option--picked');
+          holder.find('.seo-suggest__status').text(holder.suggestMessage('data-msg-filled', ''));
+        }
       }
     });
 

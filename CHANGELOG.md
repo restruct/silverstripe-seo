@@ -6,6 +6,21 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+Planned as 0.12.0.
+
+### Added
+
+- AI suggestions for a page's meta title and description, with the optional restruct/silverstripe-ai ^0.4.1
+  (product owner's approval, 2026-11-30). A "Suggest title and description" button under the meta description
+  asks for three titles and three descriptions, written from the page's rendered content (the render of the
+  checks) to fit the title width and the description length, in the page's language; clicking one fills its field,
+  unsaved until the page is saved, and the preview follows. `MetaSuggester` (feature `seo_meta_suggestions`, newest
+  Haiku, monthly cap 5.0), the prompt `seo.meta_suggestions` editable in the CMS, and the endpoint
+  `admin/seo-checks/suggest` (POST, token, canEdit, 5 requests per minute per member, translated errors). Without
+  the AI module nothing changes; with AI off or without a key, administrators see the button disabled with the
+  reason. The page text is sent to the AI provider (see the README).
+- `CheckRunner::withRenderedDraft()`: the checks' render of a page, for other features that read it.
+
 ## [0.11.1] - 2026-11-30
 
 ### Fixed

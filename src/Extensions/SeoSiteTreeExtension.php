@@ -4,6 +4,7 @@ namespace Restruct\Silverstripe\SEO\Extensions;
 
 use Psr\Log\LoggerInterface;
 use Restruct\Silverstripe\SEO\Forms\CanonicalLinkFormField;
+use Restruct\Silverstripe\SEO\Forms\SeoMetaSuggestField;
 use Restruct\Silverstripe\SEO\Model\SubjectMetadata;
 use Restruct\Silverstripe\SEO\Schema\PageSchema;
 use Restruct\Silverstripe\SEO\Schema\SchemaEditorSummary;
@@ -412,6 +413,11 @@ class SeoSiteTreeExtension extends Extension
         # Show editors the description search engines get when they leave the field empty
         if ($description && $this->descriptionFallback() !== '') {
             $description->setAttribute('placeholder', $this->descriptionFallback());
+        }
+        # AI suggestions for the two fields above, right under them: only with the optional AI module, and only
+        # when they can be used (SeoMetaSuggestField::forPage())
+        if ($suggest = SeoMetaSuggestField::forPage($page)) {
+            $tab->push($suggest);
         }
 
         $sharingImage = UploadField::create('OGImage', $page->fieldLabel('OGImage'))

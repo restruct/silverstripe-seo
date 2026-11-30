@@ -321,3 +321,55 @@ h2.seo-checks__group-title {
     font-size: .85em;
     margin-left: 4px;
 }
+
+/* The AI suggestions under the meta description (SeoMetaSuggestField): the options as a plain list of links */
+.seo-suggest__status {
+    margin-left: 8px;
+    color: #566b8d;
+    font-size: .85rem;
+}
+
+.seo-suggest--busy .seo-suggest__button {
+    cursor: progress;
+}
+
+.seo-suggest__results:empty {
+    display: none;
+}
+
+.seo-suggest__results {
+    margin-top: 8px;
+}
+
+.seo-suggest__hint,
+.seo-suggest__label {
+    margin: 8px 0 2px;
+    font-size: .85rem;
+    color: #566b8d;
+}
+
+.seo-suggest__label {
+    font-weight: 600;
+}
+
+.seo-suggest__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* A suggestion is a button for keyboard use, styled as left-aligned wrapping text */
+.seo-suggest__option {
+    padding: 2px 0;
+    text-align: left;
+    white-space: normal;
+}
+
+.seo-suggest__option--picked {
+    font-weight: 600;
+}
+
+.seo-suggest__error {
+    margin: 0;
+    color: #a85f00;
+}

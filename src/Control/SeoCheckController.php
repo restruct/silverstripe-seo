@@ -2,6 +2,14 @@
 
 namespace Restruct\Silverstripe\SEO\Control;
 
+use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheInterface;
+use Restruct\AI\Exception\AIBudgetExceededException;
+use Restruct\AI\Exception\AIConfigurationException;
+use Restruct\AI\Exception\AIDisabledException;
+use Restruct\AI\Exception\AIException;
+use Restruct\AI\Exception\AIResponseException;
+use Restruct\Silverstripe\SEO\AI\MetaSuggester;
 use Restruct\Silverstripe\SEO\Checks\CheckRunner;
 use Restruct\Silverstripe\SEO\Forms\SeoChecksField;
 use Restruct\Silverstripe\SEO\Model\SeoCheckIgnore;
@@ -12,8 +20,10 @@ use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Core\Convert;
+use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
+use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\Security;
@@ -38,6 +48,15 @@ use SilverStripe\Versioned\Versioned;
  * without any raw HTML ({@see DocMarkdown}), or for a check without a spec its class and config
  * ({@see CheckRunner::developerInfo()}). The id must be a registered, enabled check, anything else is a 404; it
  * is only compared with the registered ids, never used as a path.
+ *
+ * `admin/seo-checks/suggest` asks the AI module (restruct/silverstripe-ai, optional) for meta title and description
+ * suggestions for a page ({@see MetaSuggester}). The same guards as recheck (POST, token, CMS access, canEdit),
+ * then a limit per member (`suggest_rate_limit` requests per `suggest_rate_window` seconds, 429). The page is
+ * rendered as the member asking, and its text is sent to the AI provider; the answer holds only the suggestions,
+ * `{titles: [...], descriptions: [...]}`, or `{error, message}` with a translated message: 404 without the AI
+ * module, 422 for a page without text, 503 when AI is off, not set up or over its monthly budget, 502 when the
+ * provider fails or answers with something unusable. An answer without usable suggestions is a 200 with empty
+ * lists and a message.
  */
 class SeoCheckController extends AdminController
 {
@@ -51,7 +70,15 @@ class SeoCheckController extends AdminController
         'recheck',
         'ignore',
         'doc',
+        'suggest',
     ];
+
+    /**
+     * AI suggestion requests a member may make per `suggest_rate_window` seconds; 0 switches the limit off.
+     */
+    private static int $suggest_rate_limit = 5;
+
+    private static int $suggest_rate_window = 60;
 
     public function recheck(HTTPRequest $request): HTTPResponse
     {
@@ -128,6 +155,93 @@ class SeoCheckController extends AdminController
             'title' => Convert::raw2xml($instance->title()),
             'html' => trim((string) $html),
         ]);
+    }
+
+    public function suggest(HTTPRequest $request): HTTPResponse
+    {
+        $page = $this->editablePage($request);
+        # Without the optional AI module the class does not load (see the guard at the top of its file)
+        if (!class_exists(MetaSuggester::class)) {
+            return $this->suggestError(404, 'unavailable', _t(__CLASS__ . '.SuggestUnavailable', 'AI suggestions are not available on this site.'));
+        }
+        $member = Security::getCurrentUser();
+        $retryAfter = $this->suggestRateLimited((int) $member?->ID);
+        if ($retryAfter !== null) {
+            $this->getResponse()->addHeader('Retry-After', (string) $retryAfter);
+            return $this->suggestError(429, 'rate_limited', _t(__CLASS__ . '.SuggestRateLimited', 'Too many requests for suggestions. Wait a minute and try again.'));
+        }
+        $suggester = MetaSuggester::singleton();
+        $input = $suggester->inputFor($page, $member);
+        if ($input === null) {
+            return $this->suggestError(422, 'no_content', _t(__CLASS__ . '.SuggestNoContent', 'The page has no text to base suggestions on. Add content and save first.'));
+        }
+        try {
+            $suggestions = $suggester->suggest($input);
+        } catch (AIException $e) {
+            # The AI module logged the failure; the editor gets what to do about it, not the provider's message
+            [$status, $code, $message] = $this->aiFailure($e);
+            return $this->suggestError($status, $code, $message);
+        } catch (\Throwable $e) {
+            Injector::inst()->get(LoggerInterface::class)->error('SEO meta suggestions failed: ' . $e->getMessage(), ['exception' => $e]);
+            return $this->suggestError(500, 'failed', _t(__CLASS__ . '.SuggestFailed', 'The suggestions could not be made. Try again later.'));
+        }
+        $data = $suggestions;
+        if (!$suggestions['titles'] && !$suggestions['descriptions']) {
+            # A truncated or unusable answer: nothing to offer this time, which is not an error of the request
+            $data['message'] = _t(__CLASS__ . '.SuggestNone', 'No suggestions this time. Try again.');
+        }
+        $this->getResponse()->addHeader('X-Content-Type-Options', 'nosniff');
+        return $this->jsonSuccess(200, $data);
+    }
+
+    /**
+     * Status, error code and translated message for a failed AI call. Matched by class, most specific first; any
+     * other AIException is a provider failure.
+     *
+     * @return array{int, string, string}
+     */
+    protected function aiFailure(AIException $e): array
+    {
+        return match (true) {
+            $e instanceof AIBudgetExceededException => [503, 'budget', _t(__CLASS__ . '.SuggestBudget', 'The monthly budget for AI suggestions has been reached. Ask an administrator, or try again next month.')],
+            $e instanceof AIDisabledException => [503, 'disabled', _t(__CLASS__ . '.SuggestDisabled', 'AI suggestions are switched off on this site.')],
+            $e instanceof AIConfigurationException => [503, 'configuration', _t(__CLASS__ . '.SuggestConfiguration', 'AI suggestions are not set up correctly on this site. Ask an administrator.')],
+            $e instanceof AIResponseException => [502, 'response', _t(__CLASS__ . '.SuggestResponse', 'The AI service gave an answer that could not be used. Try again.')],
+            default => [502, 'provider', _t(__CLASS__ . '.SuggestProvider', 'The AI service could not be reached or reported an error. Try again later.')],
+        };
+    }
+
+    /**
+     * Seconds to wait when the member has used up the requests of the current window, else null and the request
+     * counted. Per member, in a cache shared by the site's processes.
+     */
+    protected function suggestRateLimited(int $memberID): ?int
+    {
+        $limit = (int) static::config()->get('suggest_rate_limit');
+        $window = max(1, (int) static::config()->get('suggest_rate_window'));
+        if ($limit <= 0) {
+            return null;
+        }
+        $cache = Injector::inst()->get(CacheInterface::class . '.SeoMetaSuggestLimit');
+        $key = 'member' . $memberID;
+        $now = DBDatetime::now()->getTimestamp();
+        # The times of the member's requests within the window
+        $times = array_values(array_filter((array) $cache->get($key, []), fn ($t) => is_int($t) && $t > $now - $window));
+        if (count($times) >= $limit) {
+            return max(1, min($times) + $window - $now);
+        }
+        $times[] = $now;
+        $cache->set($key, $times, $window);
+        return null;
+    }
+
+    protected function suggestError(int $status, string $code, string $message): HTTPResponse
+    {
+        return $this->getResponse()
+            ->addHeader('Content-Type', 'application/json')
+            ->addHeader('X-Content-Type-Options', 'nosniff')
+            ->setStatusCode($status)
+            ->setBody((string) json_encode(['error' => $code, 'message' => $message], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 
     /**
