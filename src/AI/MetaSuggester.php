@@ -56,11 +56,11 @@ class MetaSuggester extends AIContentAnalyzer
      */
     private static int $max_tokens = 4096;
 
-    /**
-     * Low for consistent, on-topic text. A model that rejects a non-default temperature is retried without it by
-     * the AI module (once per model, then remembered).
-     */
-    private static float $temperature = 0.3;
+    # No temperature of its own (2026-12-02): the AI module's default, null, sends none. Current models (Haiku 5.5)
+    # reject a non-default temperature, which cost a failed call and a retry without it on every first request.
+    # Was: low for consistent, on-topic text. A model that rejects a non-default temperature is retried without it by
+    # the AI module (once per model, then remembered).
+    // private static float $temperature = 0.3;
 
     /**
      * Characters of page text sent to the model: enough for the gist of a page, without paying for a long one.

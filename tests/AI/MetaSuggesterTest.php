@@ -200,6 +200,8 @@ class MetaSuggesterTest extends SapphireTest
         $this->assertSame('seo_meta_suggestions', $config->get('ai_feature'));
         $this->assertSame('auto:haiku', $config->get('anthropic_model'));
         $this->assertGreaterThanOrEqual(2048, $config->get('max_tokens'));
+        # No temperature of its own: null is not sent, and current models reject a non-default one (2026-12-02)
+        $this->assertNull($config->get('temperature'));
         $features = \Restruct\AI\Usage\AIUsageGuard::config()->get('features');
         $this->assertSame(5.0, (float) $features['seo_meta_suggestions']['monthly_cap']);
         $this->assertNotSame('', \Restruct\AI\Prompt\PromptRegistry::singleton()->defaultFor('seo.meta_suggestions'));

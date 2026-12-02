@@ -13,6 +13,9 @@ Planned as 0.12.1.
 - The optional restruct/silverstripe-ai is public and on Packagist: suggested as ^1.0, installed with a plain
   `composer require restruct/silverstripe-ai:^1.0` (README), and the CI leg with it installs it from Packagist,
   without a token.
+- `MetaSuggester` sets no temperature of its own (was 0.3): the AI module's default, null, sends none. Current
+  models (Haiku 5.5) reject a non-default temperature, which cost a failed call and a retry on the first request
+  (decision of 2026-12-02).
 
 ## [0.12.0] - 2026-11-30
 
