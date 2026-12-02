@@ -85,10 +85,6 @@ jobs:
         # The module needs a booted Silverstripe app to be tested. It is required through a PATH repository,
         # symlinked on purpose: /tests is export-ignore in .gitattributes, so a dist install has no tests.
         # A path dependency's autoload-dev is not loaded, hence the test namespace in the host's autoload-dev.
-        env:
-          # restruct/silverstripe-ai is not on Packagist: the ai leg installs it from its GitHub repository, which
-          # needs a token with read access to it (repository secret AI_MODULE_TOKEN). Empty on the other legs
-          AI_MODULE_TOKEN: ${{ matrix.ai == 'yes' && secrets.AI_MODULE_TOKEN || '' }}
         run: |
           mkdir -p app-host
           cd app-host
@@ -123,13 +119,8 @@ jobs:
             composer require --no-update --no-interaction "restruct/silverstripe-namedlinkfield:^3.1"
           fi
           if [ "${{ matrix.ai }}" = "yes" ]; then
-            if [ -z "$AI_MODULE_TOKEN" ]; then
-              echo "::error::The ai leg needs the AI_MODULE_TOKEN secret (read access to restruct/silverstripe-ai)"
-              exit 1
-            fi
-            composer config --auth github-oauth.github.com "$AI_MODULE_TOKEN"
-            composer config repositories.ai vcs https://github.com/restruct/silverstripe-ai
-            composer require --no-update --no-interaction "restruct/silverstripe-ai:^0.4.1"
+            # From Packagist since 1.0
+            composer require --no-update --no-interaction "restruct/silverstripe-ai:^1.0"
           fi
           composer update --no-interaction --no-progress
 

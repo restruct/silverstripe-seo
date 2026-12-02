@@ -35,7 +35,7 @@
         "dnadesign/silverstripe-elemental": "content blocks; the page checks read the rendered page, blocks included",
         "symbiote/silverstripe-queuedjobs": "checks the whole site in the background (SeoSiteCheckJob) for the site report; without it, run sake tasks:seo-check-site",
         "restruct/silverstripe-namedlinkfield": "recommended (^3.1): the canonical target as one field, a page of this site or a URL on another site; without it, a page picker and a URL field",
-        "restruct/silverstripe-ai": "^0.4.1: AI suggestions for a page's meta title and description, the editor picks one; the page text is sent to the AI provider"
+        "restruct/silverstripe-ai": "^1.0: AI suggestions for a page's meta title and description, the editor picks one; the page text is sent to the AI provider"
     },
     "autoload": {
         "psr-4": {

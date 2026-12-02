@@ -923,19 +923,17 @@ counted as failed; the run carries on.
 
 ## AI suggestions for the title and description
 
-With the optional [restruct/silverstripe-ai](https://github.com/restruct/silverstripe-ai) (^0.4.1) installed and
+With the optional [restruct/silverstripe-ai](https://github.com/restruct/silverstripe-ai) (^1.0) installed and
 set up (switched on, with an API key), the "Search and sharing" sub-tab gets a **Suggest title and description**
 button under the meta description. It reads the page as the site renders it, asks an AI model for three meta titles
 and three descriptions, and shows them as options. Clicking one puts it in its field, as if typed: the search
 result preview follows, and nothing is stored until the page is saved. The editor decides; nothing is filled in
 automatically.
 
-restruct/silverstripe-ai is not public yet and is not on Packagist: a project needs read access to its repository
-and a `vcs` repository entry before it can require it. Without it, the button simply does not appear.
+Without it, the button simply does not appear.
 
 ```bash
-composer config repositories.silverstripe-ai vcs https://github.com/restruct/silverstripe-ai.git
-composer require restruct/silverstripe-ai:^0.4.1
+composer require restruct/silverstripe-ai:^1.0
 ```
 
 What goes into the request (`Restruct\Silverstripe\SEO\AI\MetaSuggester`):

@@ -6,6 +6,14 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+Planned as 0.12.1.
+
+### Changed
+
+- The optional restruct/silverstripe-ai is public and on Packagist: suggested as ^1.0, installed with a plain
+  `composer require restruct/silverstripe-ai:^1.0` (README), and the CI leg with it installs it from Packagist,
+  without a token.
+
 ## [0.12.0] - 2026-11-30
 
 Planned as 0.12.0.
