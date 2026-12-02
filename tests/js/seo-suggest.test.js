@@ -34,6 +34,7 @@ function node(tag) {
       this.attrs[name] = value;
       return this;
     },
+    removeAttr(name) { delete this.attrs[name]; return this; },
     prop(name, value) {
       if (value === undefined) return this.props[name];
       this.props[name] = value;
@@ -72,6 +73,12 @@ function set(nodes) {
     nodes.forEach((n) => n.prop(name, value));
     return s;
   };
+  s.attr = function (name, value) {
+    if (value === undefined && typeof name !== 'object') return nodes.length ? nodes[0].attr(name) : undefined;
+    nodes.forEach((n) => n.attr(name, value));
+    return s;
+  };
+  s.removeAttr = function (name) { nodes.forEach((n) => n.removeAttr(name)); return s; };
   s.text = function (value) {
     if (value === undefined) return nodes.length ? nodes[0].text() : '';
     nodes.forEach((n) => n.text(value));
@@ -168,8 +175,9 @@ function holder(opts) {
     'data-msg-descriptions': 'Meta description',
     'data-msg-pick': 'Click a suggestion.',
     'data-msg-filled': 'Filled in.',
+    'data-msg-busy': 'Making suggestions...',
   });
-  const button = node('button').addClass('seo-suggest__button');
+  const button = node('button').addClass('seo-suggest__button').text('Suggest title and description');
   h.append(button, node('span').addClass('seo-suggest__status'), node('div').addClass('seo-suggest__results'));
   form.append(h);
   bind(h, holderRule);
@@ -204,6 +212,36 @@ test('the button posts the page ID and token to the endpoint, and shows that it 
   assert.ok(h.hasClass('seo-suggest--busy'));
   assert.strictEqual(button.prop('disabled'), true);
   assert.strictEqual(h.find('.seo-suggest__status').text(), 'Reading...');
+});
+
+test('while the request runs, the button says so, is marked busy and stays disabled', () => {
+  const { button } = holder();
+  button.onclick(click);
+  assert.strictEqual(button.text(), 'Making suggestions...');
+  assert.strictEqual(button.attr('aria-busy'), 'true');
+  assert.strictEqual(button.prop('disabled'), true);
+});
+
+test('after suggestions arrive, the button is restored', () => {
+  const { button } = holder();
+  button.onclick(click);
+  lastAjax.done({ titles: ['Pottery courses'], descriptions: ['Evening courses.'] });
+  assert.strictEqual(button.text(), 'Suggest title and description');
+  assert.strictEqual(button.attr('aria-busy'), undefined);
+  assert.strictEqual(button.prop('disabled'), false);
+});
+
+test('after an error, the button is restored too, and a second request shows the busy label again', () => {
+  const { button } = holder();
+  button.onclick(click);
+  lastAjax.fail({ status: 500, responseText: '<html>' });
+  assert.strictEqual(button.text(), 'Suggest title and description');
+  assert.strictEqual(button.attr('aria-busy'), undefined);
+  assert.strictEqual(button.prop('disabled'), false);
+  button.onclick(click);
+  assert.strictEqual(button.text(), 'Making suggestions...');
+  lastAjax.done({ titles: [], descriptions: [], message: 'None.' });
+  assert.strictEqual(button.text(), 'Suggest title and description', 'the original label, not the busy one');
 });
 
 test('while a request runs, a second click sends nothing', () => {

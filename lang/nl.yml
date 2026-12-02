@@ -338,6 +338,7 @@ nl:
     Button: 'Titel en beschrijving voorstellen'
     ButtonDescription: 'Beschrijving voorstellen'
     ButtonTitle: 'Titel voorstellen'
+    Busy: 'Voorstellen maken...'
     Descriptions: 'Metabeschrijving'
     DisabledNoKey: 'Er is geen API-sleutel ingesteld voor een AI-aanbieder.'
     DisabledOff: 'AI staat op deze site uit.'

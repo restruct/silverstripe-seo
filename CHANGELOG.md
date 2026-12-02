@@ -17,6 +17,12 @@ Planned as 0.12.1.
   models (Haiku 5.5) reject a non-default temperature, which cost a failed call and a retry on the first request
   (decision of 2026-12-02).
 
+### Fixed
+
+- The suggestions button shows that it is working: while the request runs it reads "Making suggestions..."
+  ("Voorstellen maken..." in Dutch), has `aria-busy="true"` and stays disabled; its own label comes back after
+  the suggestions or an error.
+
 ## [0.12.0] - 2026-11-30
 
 Planned as 0.12.0.

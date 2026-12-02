@@ -272,6 +272,8 @@ class MetaSuggestEndpointTest extends FunctionalTest
         $this->assertStringContainsString('seo-suggest__button', $html);
         $this->assertStringContainsString('Suggest title and description', $html);
         $this->assertStringContainsString('data-seo-targets="title description"', $html);
+        # The button's label while the request runs, translated here for the script
+        $this->assertStringContainsString('data-msg-busy="Making suggestions..."', $html);
         $this->assertStringContainsString(SeoCheckController::singleton()->Link('suggest'), $html);
         $this->assertStringNotContainsString('disabled', $html);
     }

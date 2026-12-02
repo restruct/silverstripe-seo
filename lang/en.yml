@@ -338,6 +338,7 @@ en:
     Button: 'Suggest title and description'
     ButtonDescription: 'Suggest a description'
     ButtonTitle: 'Suggest a title'
+    Busy: 'Making suggestions...'
     Descriptions: 'Meta description'
     DisabledNoKey: 'No API key is set for an AI provider.'
     DisabledOff: 'AI is switched off on this site.'

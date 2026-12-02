@@ -136,6 +136,14 @@ class SeoMetaSuggestField extends FormField
         return _t(__CLASS__ . '.Loading', 'Reading the page and writing suggestions...');
     }
 
+    /**
+     * The button's label while the request runs (the button is disabled and aria-busy meanwhile).
+     */
+    public function getMsgBusy(): string
+    {
+        return _t(__CLASS__ . '.Busy', 'Making suggestions...');
+    }
+
     public function getMsgFailed(): string
     {
         return _t(__CLASS__ . '.Failed', 'No suggestions (HTTP {status}).');

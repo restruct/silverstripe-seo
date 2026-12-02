@@ -405,7 +405,14 @@
           return;
         }
         this.addClass('seo-suggest--busy');
-        this.find('.seo-suggest__button').prop('disabled', true);
+        // The button itself says it is working (busy label, aria-busy) and stays disabled until the answer is in;
+        // its own label is kept in data-label so suggestDone() can put it back
+        var button = this.find('.seo-suggest__button');
+        if (!button.attr('data-label')) {
+          button.attr('data-label', button.text());
+        }
+        button.prop('disabled', true).attr('aria-busy', 'true')
+          .text(this.suggestMessage('data-msg-busy', button.attr('data-label')));
         this.find('.seo-suggest__results').empty();
         this.find('.seo-suggest__status').text(this.suggestMessage('data-msg-loading', 'Loading...'));
         $.ajax({
@@ -439,7 +446,11 @@
 
       suggestDone: function () {
         this.removeClass('seo-suggest--busy');
-        this.find('.seo-suggest__button').prop('disabled', false);
+        var button = this.find('.seo-suggest__button');
+        button.prop('disabled', false).removeAttr('aria-busy');
+        if (button.attr('data-label')) {
+          button.text(button.attr('data-label'));
+        }
         this.find('.seo-suggest__status').text('');
       },
 
