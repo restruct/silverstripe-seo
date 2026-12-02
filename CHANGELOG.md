@@ -6,7 +6,8 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
-Planned as 0.12.1.
+## [0.12.1] - 2026-12-02
+
 
 ### Changed
 
