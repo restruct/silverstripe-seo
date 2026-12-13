@@ -1,4 +1,8 @@
 nl:
+  Restruct\AI\Prompt\PromptRegistry:
+    Title_seo_meta_suggestions: 'SEO: voorstellen voor metatitel en -omschrijving'
+  Restruct\AI\Usage\AIUsageGuard:
+    Feature_seo_meta_suggestions: 'SEO-voorstellen voor titel en omschrijving'
   Restruct\Silverstripe\SEO\Checks\AbstractCheck:
     AndMore: 'en nog {count}'
   Restruct\Silverstripe\SEO\Checks\CheckRunner:

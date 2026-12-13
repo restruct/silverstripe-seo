@@ -6,6 +6,12 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Dutch (and English) labels for the AI suggestions feature and its prompt in the AI module's CMS screens
+  (`AIUsageGuard.Feature_seo_meta_suggestions`, `PromptRegistry.Title_seo_meta_suggestions`). They show with
+  restruct/silverstripe-ai 1.2.0 or later; older versions keep the English config labels.
+
 ## [0.12.1] - 2026-12-02
 
 

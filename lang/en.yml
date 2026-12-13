@@ -1,4 +1,8 @@
 en:
+  Restruct\AI\Prompt\PromptRegistry:
+    Title_seo_meta_suggestions: 'SEO: meta title and description suggestions'
+  Restruct\AI\Usage\AIUsageGuard:
+    Feature_seo_meta_suggestions: 'SEO title and description suggestions'
   Restruct\Silverstripe\SEO\Checks\AbstractCheck:
     AndMore: 'and {count} more'
   Restruct\Silverstripe\SEO\Checks\CheckRunner:
