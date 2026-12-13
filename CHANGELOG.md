@@ -6,6 +6,8 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-13
+
 ### Added
 
 - Dutch (and English) labels for the AI suggestions feature and its prompt in the AI module's CMS screens
