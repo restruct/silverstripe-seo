@@ -20,6 +20,12 @@ All notable changes to this module are documented here. The format follows
   image is missing"), not by its goal ("Sharing image"), so a failure no longer reads like a pass. The check
   filter and the summary's "Failing on most pages:" list keep the goal titles.
 
+### Changed
+
+- `composer.json`: a description that names what the module does, keywords for Packagist (`silverstripe-module`,
+  `open-graph`, `json-ld`, `seo-audit` and more), the repository as homepage, the author's email, and GitHub
+  Sponsors as funding.
+
 ### Added
 
 - Browser tests (Playwright, Silverstripe 6) in `tests/browser/`, run in CI by `.github/workflows/browser-tests.yml`;
