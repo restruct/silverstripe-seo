@@ -1,20 +1,34 @@
 {
     "name": "restruct/silverstripe-seo",
-    "description": "SEO essentials for Silverstripe CMS 6: meta title, description fallback, robots (meta + X-Robots-Tag), canonical (tag + Link header), Open Graph with fallbacks, a sitemap bridge, and structured data (JSON-LD).",
+    "description": "SEO for Silverstripe CMS 6: meta title, robots, canonical, Open Graph and structured data (JSON-LD) for every page, SEO checks on the rendered page with counts instead of a score, a site report, and optional AI suggestions.",
     "type": "silverstripe-vendormodule",
     "license": "MIT",
     "keywords": [
         "silverstripe",
+        "silverstripe-module",
+        "silverstripe-cms",
         "seo",
-        "meta",
-        "open graph",
+        "meta-tags",
+        "open-graph",
+        "structured-data",
+        "json-ld",
+        "schema-org",
         "canonical",
-        "robots"
+        "robots",
+        "seo-audit"
     ],
+    "homepage": "https://github.com/restruct/silverstripe-seo",
     "authors": [
         {
             "name": "Restruct",
+            "email": "dev@restruct.nl",
             "homepage": "https://restruct.nl"
+        }
+    ],
+    "funding": [
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/restruct"
         }
     ],
     "require": {
