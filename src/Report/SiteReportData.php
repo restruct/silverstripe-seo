@@ -177,6 +177,22 @@ class SiteReportData
     }
 
     /**
+     * Ids and fail titles of the registered checks ("Sharing image is missing"), for the failing checks of a
+     * row: a list of failures reads as failures, not as the goals the checks have ({@see CheckRunner::displayTitle()}).
+     *
+     * @return array<string, string>
+     */
+    public function failTitles(): array
+    {
+        $runner = CheckRunner::singleton();
+        $titles = [CheckRunner::RENDER_ENTRY => $runner->displayTitle(CheckRunner::RENDER_ENTRY, CheckResult::FAIL)];
+        foreach (array_keys($runner->getChecks()) as $id) {
+            $titles[$id] = $runner->displayTitle((string) $id, CheckResult::FAIL);
+        }
+        return $titles;
+    }
+
+    /**
      * Per listed page: the row, its failing check ids (only read for pages with details) and whether details
      * show. Built once per instance, with a fixed number of queries for the results and their staleness, plus
      * what the permission checks cost (batched through the permission and version caches).
@@ -189,7 +205,8 @@ class SiteReportData
             return $this->pages;
         }
         $this->pages = [];
-        $titles = $this->checkTitles();
+        # The failing checks of a row by their fail titles; the summary and the filter keep the goal titles
+        $titles = $this->failTitles();
         $eligibility = PageEligibility::singleton();
 
         Versioned::withVersionedMode(function () use ($titles, $eligibility) {
@@ -244,7 +261,7 @@ class SiteReportData
      *
      * @param array<string, mixed>|null $result The raw result columns
      * @param string[]|null $failing Failing check ids, null when the viewer gets no details
-     * @param array<string, string> $titles
+     * @param array<string, string> $titles Check id => fail title ({@see failTitles()})
      * @return array<string, mixed>
      */
     protected function draftRow(SiteTree $page, string $title, ?array $result, StaleContext $context, SiteData $site, ?array $failing, array $titles): array

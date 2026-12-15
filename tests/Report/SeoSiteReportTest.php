@@ -4,6 +4,7 @@ namespace Restruct\Silverstripe\SEO\Tests\Report;
 
 use Restruct\Silverstripe\SEO\Checks\Check;
 use Restruct\Silverstripe\SEO\Checks\CheckResult;
+use Restruct\Silverstripe\SEO\Checks\CheckRunner;
 use Restruct\Silverstripe\SEO\Model\SeoCheckIgnore;
 use Restruct\Silverstripe\SEO\Model\SeoCheckResult;
 use Restruct\Silverstripe\SEO\Report\SeoReportCsv;
@@ -15,6 +16,7 @@ use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Forms\GridField\GridField;
 use SilverStripe\Forms\GridField\GridFieldExportButton;
+use SilverStripe\i18n\i18n;
 use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\Reports\Report;
 use SilverStripe\Security\Group;
@@ -315,6 +317,60 @@ class SeoSiteReportTest extends SapphireTest
         $this->assertStringContainsString('2 of 4', $html);
         $this->assertStringContainsString('Sharing image', $html);
         $this->assertStringNotContainsStringIgnoringCase('score', $html);
+    }
+
+    /**
+     * The summary's text, tags stripped and entities decoded, under a locale.
+     */
+    protected function summaryText(string $locale): string
+    {
+        return i18n::with_locale($locale, function () {
+            # A new report per locale: the summary data is built once per instance, its titles in that locale
+            $fields = SeoSiteReport::create()->getCMSFields();
+            $summary = $fields->dataFieldByName('SeoReportSummary') ?? $fields->fieldByName('SeoReportSummary');
+            return html_entity_decode(strip_tags(str_replace('<', ' <', (string) $summary->getContent())), ENT_QUOTES);
+        });
+    }
+
+    public function testTheSummaryCountsPagesInTheSingularAndThePlural(): void
+    {
+        $this->logInWithPermission('ADMIN');
+        # og-image fails on three pages, title-missing on one
+        $this->site();
+
+        $english = $this->summaryText('en_US');
+        $this->assertMatchesRegularExpression('/: 3 pages\b/', $english);
+        $this->assertMatchesRegularExpression('/: 1 page\b(?!s)/', $english);
+        $this->assertStringNotContainsString('1 pages', $english);
+
+        $dutch = $this->summaryText('nl_NL');
+        $this->assertMatchesRegularExpression("/: 3 pagina's/", $dutch);
+        $this->assertMatchesRegularExpression("/: 1 pagina\b(?!')/", $dutch);
+        $this->assertStringNotContainsString("1 pagina's", $dutch);
+    }
+
+    public function testFailingChecksShowWhatFailedNotTheGoal(): void
+    {
+        $this->logInWithPermission('ADMIN');
+        $this->site();
+        $failing = $this->rows()['Broken page']['FailingChecks'];
+
+        # Each check's fail title: a failure never reads like a pass
+        $this->assertSame('Page has no title for search results, Main heading (H1) is missing, Sharing image is missing', $failing);
+
+        # The check filter names the checks by their goal: it picks a check, not an outcome
+        $titles = SiteReportData::create(Security::getCurrentUser())->checkTitles();
+        $this->assertSame('Sharing image', $titles['og-image']);
+        $this->assertSame('Main heading (H1)', $titles['h1-missing']);
+    }
+
+    public function testAPageThatDidNotRenderListsTheRenderFailure(): void
+    {
+        $this->logInWithPermission('ADMIN');
+        $page = $this->publishedPage('Unrenderable page');
+        $this->storeResult($page, [CheckRunner::RENDER_ENTRY => Check::PROBLEM]);
+
+        $this->assertSame('The page does not render', $this->rows()['Unrenderable page']['FailingChecks']);
     }
 
     public function testSortingTheRecords(): void

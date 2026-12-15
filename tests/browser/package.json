@@ -1,0 +1,14 @@
+{
+  "name": "seo-browser-tests",
+  "private": true,
+  "description": "Playwright browser tests for restruct/silverstripe-seo against a Silverstripe 6 host. Run them through the shared runner (tools/browser/run.sh) or in CI (.github/workflows/browser-tests.yml).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
