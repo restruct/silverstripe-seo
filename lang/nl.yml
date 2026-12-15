@@ -459,7 +459,9 @@ nl:
     SeverityTip: 'Met tips'
     SeverityWarning: 'Met waarschuwingen'
     SummaryStale: 'Verouderd: {count}'
-    SummaryTopCheck: '{title}: {count} pagina''s'
+    SummaryTopCheck:
+      one: '{title}: {count} pagina'
+      other: '{title}: {count} pagina''s'
     SummaryTopChecks: 'Slaagt op de meeste pagina''s niet:'
     SummaryUnchecked: 'Nog niet gecontroleerd: {count}'
     SummaryWithoutProblems: 'Pagina''s zonder problemen: {count} van {total} indexeerbare pagina''s'
