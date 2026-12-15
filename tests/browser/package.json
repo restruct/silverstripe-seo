@@ -1,0 +1,14 @@
+{
+  "name": "seo-browser-screenshots",
+  "private": true,
+  "description": "Playwright harness for restruct/silverstripe-seo: generates the README screenshots in docs/images/ from a Silverstripe 6 host with the fixtures in fixtures/ loaded. See screenshots/README.md.",
+  "scripts": {
+    "screenshots": "playwright test --config=screenshots/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
