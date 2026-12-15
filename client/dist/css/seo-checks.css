@@ -373,3 +373,42 @@ h2.seo-checks__group-title {
     margin: 0;
     color: #a85f00;
 }
+
+/* Site report (Reports > SEO status): the summary above the filters. The failing checks are a list of
+   divs (role="list"), not a <ul>: the report form is a jQuery UI tabset, which turns the first <ul> in it
+   into its tab bar and drew the list over its heading. */
+.seo-report-summary {
+    margin: 0 0 24px;
+    padding: 12px 16px;
+    border: 1px solid #ced5e1;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.seo-report-summary__line,
+.seo-report-summary__top-heading {
+    margin: 0 0 6px;
+    line-height: 1.5;
+}
+
+.seo-report-summary__line--main,
+.seo-report-summary__top-heading {
+    font-weight: 600;
+}
+
+.seo-report-summary__top {
+    margin: 12px 0 0;
+}
+
+/* Bullets as a <ul> would have them */
+.seo-report-summary__top-list {
+    margin: 0;
+    padding: 0 0 0 20px;
+}
+
+.seo-report-summary__top-item {
+    display: list-item;
+    list-style: disc outside;
+    margin: 0 0 2px;
+    line-height: 1.5;
+}

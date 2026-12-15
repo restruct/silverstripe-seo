@@ -459,7 +459,9 @@ en:
     SeverityTip: 'With tips'
     SeverityWarning: 'With warnings'
     SummaryStale: 'Out of date: {count}'
-    SummaryTopCheck: '{title}: {count} pages'
+    SummaryTopCheck:
+      one: '{title}: {count} page'
+      other: '{title}: {count} pages'
     SummaryTopChecks: 'Failing on most pages:'
     SummaryUnchecked: 'Not checked yet: {count}'
     SummaryWithoutProblems: 'Pages without problems: {count} of {total} indexable pages'

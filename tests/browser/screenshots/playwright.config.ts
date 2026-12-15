@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // README screenshots, NOT tests: writes docs/images/*.png from a Silverstripe 6 host with the
-// browser fixtures loaded. The module has no browser test suite yet; when one is added, it gets
-// its own ../playwright.config.ts, and must never rewrite docs/images/. How to run: README.md here.
+// browser fixtures loaded. The browser test suite has its own config (../playwright.config.ts,
+// specs/*.spec.ts) and must never rewrite docs/images/. How to run: README.md here.
 // Paths below are relative to this file; testDir is tests/browser so the login setup in specs/
 // can be shared with browser tests later.
 

@@ -206,7 +206,11 @@ class SeoSiteReport extends Report implements PermissionProvider
 
     /**
      * The summary above the list, escaped: indexable pages without problems, unchecked and out-of-date results,
-     * the checks failing on most pages.
+     * the checks failing on most pages. Its own classes, styled in client/dist/css/seo-checks.css.
+     *
+     * The list of failing checks is an ARIA list of divs, not a <ul>: the report form is a jQuery UI tabset,
+     * which takes the first <ul> or <ol> inside it as its tab bar (`find("ol, ul").eq(0)`). It gave the list the
+     * tab bar's classes, role="tablist" and its negative margin, which drew the list over its heading.
      */
     protected function summaryHtml(): string
     {
@@ -223,19 +227,24 @@ class SeoSiteReport extends Report implements PermissionProvider
         if ($summary['stale']) {
             $lines[] = _t(__CLASS__ . '.SummaryStale', 'Out of date: {count}', ['count' => $summary['stale']]);
         }
-        $html = '<div class="seo-report-summary mb-4"><p><strong>' . Convert::raw2xml(array_shift($lines)) . '</strong></p>';
+        $html = '<div class="seo-report-summary mb-4"><p class="seo-report-summary__line seo-report-summary__line--main">'
+            . Convert::raw2xml(array_shift($lines)) . '</p>';
         if ($lines) {
-            $html .= '<p>' . Convert::raw2xml(implode(' / ', $lines)) . '</p>';
+            $html .= '<p class="seo-report-summary__line">' . Convert::raw2xml(implode(' / ', $lines)) . '</p>';
         }
         if ($summary['topChecks']) {
-            $html .= '<p>' . Convert::raw2xml(_t(__CLASS__ . '.SummaryTopChecks', 'Failing on most pages:')) . '</p><ul>';
+            # A heading and its list in one block, so they stay together as one part of the summary
+            $html .= '<div class="seo-report-summary__top">'
+                . '<p class="seo-report-summary__top-heading">' . Convert::raw2xml(_t(__CLASS__ . '.SummaryTopChecks', 'Failing on most pages:')) . '</p>'
+                . '<div class="seo-report-summary__top-list" role="list">';
             foreach ($summary['topChecks'] as $check) {
-                $html .= '<li>' . Convert::raw2xml(_t(__CLASS__ . '.SummaryTopCheck', '{title}: {count} pages', [
+                # Singular and plural from the lang files (one/other); the `|` in the default asks for them
+                $html .= '<div class="seo-report-summary__top-item" role="listitem">' . Convert::raw2xml(_t(__CLASS__ . '.SummaryTopCheck', '{title}: {count} page|{title}: {count} pages', [
                     'title' => $check['title'],
                     'count' => $check['count'],
-                ])) . '</li>';
+                ])) . '</div>';
             }
-            $html .= '</ul>';
+            $html .= '</div></div>';
         }
         return $html . '</div>';
     }

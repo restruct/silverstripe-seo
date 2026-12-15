@@ -2,8 +2,8 @@
 # workspace (tools/browser/run.sh). Plain bash assignments only.
 # Ports are assigned in that workspace's tools/browser/PORTS.md; take new ones there.
 #
-# Only the README screenshots use a host so far (screenshots/README.md); there are no browser
-# specs and no browser CI job yet.
+# The browser specs in specs/ run here and in CI (.github/workflows/browser-tests.yml).
+# The README screenshots use the same host, with their own config (screenshots/README.md).
 
 BROWSER_PACKAGE="restruct/silverstripe-seo"
 # composer.json requires framework ^6: one target.

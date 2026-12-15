@@ -6,6 +6,31 @@ All notable changes to this module are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-15
+
+### Fixed
+
+- Site report: the summary's "Failing on most pages:" line and its list no longer overlap on Silverstripe 6.
+  The report form is a jQuery UI tabset, which took the list (the first `<ul>` in the form) as its tab bar,
+  with the tab bar's negative margin and `role="tablist"`. The list is now an ARIA list (`role="list"`) of
+  its own, and the summary has its own classes and styles in `client/dist/css/seo-checks.css`.
+- Site report: "{title}: 1 page" instead of "1 pages" in the summary, with singular and plural forms in English
+  and Dutch (`SeoSiteReport.SummaryTopCheck`: `one` / `other`).
+- Site report: the "Failing checks" column (and the CSV export) names each check by its fail title ("Sharing
+  image is missing"), not by its goal ("Sharing image"), so a failure no longer reads like a pass. The check
+  filter and the summary's "Failing on most pages:" list keep the goal titles.
+
+### Changed
+
+- `composer.json`: a description that names what the module does, keywords for Packagist (`silverstripe-module`,
+  `open-graph`, `json-ld`, `seo-audit` and more), the repository as homepage, the author's email, and GitHub
+  Sponsors as funding.
+
+### Added
+
+- Browser tests (Playwright, Silverstripe 6) in `tests/browser/`, run in CI by `.github/workflows/browser-tests.yml`;
+  the first spec checks the site report summary's layout.
+
 ## [0.12.2] - 2026-12-13
 
 ### Added
