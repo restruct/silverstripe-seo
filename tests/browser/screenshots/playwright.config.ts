@@ -25,6 +25,14 @@ if (!target) {
     );
 }
 
+// The shots show the site's address (the search result preview, the structured data), which comes
+// from the Host the browser sends. A neutral demo host instead of the scratch server's 127.0.0.1:
+// Chromium resolves DEMO_HOST to the target's own host, so the server and the site config stay as
+// they are and only the address in the pictures changes.
+const DEMO_HOST = 'example-ceramics.test';
+const targetUrl = new URL(target.url);
+const baseURL = `${targetUrl.protocol}//${DEMO_HOST}${targetUrl.port ? `:${targetUrl.port}` : ''}`;
+
 export default defineConfig({
     testDir: '..',
     outputDir: '../test-results',
@@ -41,18 +49,19 @@ export default defineConfig({
         viewport: { width: 1280, height: 800 },
         deviceScaleFactor: 1,
         screenshot: 'only-on-failure',
+        launchOptions: { args: [`--host-resolver-rules=MAP ${DEMO_HOST} ${targetUrl.hostname}`] },
     },
     projects: [
         {
             name: `${target.name}-login`,
             testMatch: /specs\/login\.setup\.ts/,
-            use: { baseURL: target.url },
+            use: { baseURL },
         },
         {
             name: target.name,
             testMatch: /screenshots\/.*\.shot\.ts/,
             dependencies: [`${target.name}-login`],
-            use: { baseURL: target.url, storageState: `.auth/${target.name}.json` },
+            use: { baseURL, storageState: `.auth/${target.name}.json` },
         },
     ],
 });

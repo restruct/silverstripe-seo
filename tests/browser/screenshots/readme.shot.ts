@@ -73,20 +73,28 @@ test('Structured data: what search engines get from the page', async ({ page }) 
     await page.screenshot({ path: path.join(IMAGES, 'structured-data.png'), clip: await downTo(page, '#Root_SEO_Sections_StructuredData .seo-schema') });
 });
 
-test('Site report: every page with its counts per severity, status and failing checks', async ({ page }) => {
+test('Site report: the summary, and every page with its counts per severity, status and failing checks', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1400 });
     await page.goto('/admin/reports');
     await page.locator('a').filter({ hasText: 'SEO status' }).first().click();
     const grid = page.locator('.grid-field').first();
     await expect(grid.locator('tr.ss-gridfield-item')).toHaveCount(5);
+    const summary = page.locator('.seo-report-summary');
+    await expect(summary).toBeVisible();
     await settle(page);
+    // From the summary at the top down to the end of the list, right of the CMS menu: the summary,
+    // the filters, and the list with its Print and Export buttons.
+    // Before (the summary was not shown, see the CHANGELOG of 0.12.3):
     // The list with its Print and Export buttons, right of the CMS menu. The summary and the
     // filters above it are left out: the shot is about the list.
-    const box = (await grid.boundingBox())!;
+    // const box = (await grid.boundingBox())!;
+    const top = (await summary.boundingBox())!;
+    const bottom = (await grid.boundingBox())!;
     const menu = (await page.locator('.cms-menu').boundingBox())!;
     const x = Math.ceil(menu.x + menu.width);
     await page.screenshot({
         path: path.join(IMAGES, 'site-report.png'),
-        clip: { x, y: Math.floor(box.y - 8), width: 1280 - x, height: Math.ceil(box.height + 16) },
+        // clip: { x, y: Math.floor(box.y - 8), width: 1280 - x, height: Math.ceil(box.height + 16) },
+        clip: { x, y: Math.floor(top.y - 8), width: 1280 - x, height: Math.ceil(bottom.y + bottom.height - top.y + 16) },
     });
 });
