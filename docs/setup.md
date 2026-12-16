@@ -42,9 +42,11 @@ SilverStripe\CMS\Model\SiteTree:
   seo_remove_empty_metadata_toggle: true
 ```
 
-Set the site's base URL and allowed hosts in `.env`. The canonical URL and `og:url` are absolute, and without a
-base URL Silverstripe builds them from the Host header of the request, so a request with another host name would
-get canonicals pointing at that host:
+Set the site's allowed hosts and base URL in `.env`. The canonical URL and `og:url` are absolute, and in a web
+request Silverstripe builds them from the Host header of the request, also when a base URL is set (`SS_BASE_URL`
+is only the fallback when there is no request). `SS_ALLOWED_HOSTS` makes Silverstripe refuse a request with any
+other host name, so no canonical can point at one. The site check run from sake or a queued job has no request,
+and takes the host from `SS_BASE_URL`:
 
 ```bash
 SS_BASE_URL="https://www.example.com"

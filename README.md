@@ -1,85 +1,70 @@
 # SEO for Silverstripe CMS 6
 
-Search and sharing metadata for every page, structured data from the records you already have, and
-SEO checks that look at the page the way a search engine gets it: rendered, with its Elemental blocks
-and template text. Editors see what is wrong, why it matters and how to fix it, as a count of
-problems, warnings and tips. No score to chase and no focus keyword to fill in.
+SEO checks on the rendered HTML of each page, Elemental blocks and template text included. Editors see a
+count of problems, warnings and tips, with an explanation and a suggested fix for each finding. The module
+also manages search and sharing metadata and builds structured data from the records you already have. No
+score and no focus keyword.
 
-![The SEO tab of a page in the Silverstripe CMS: "1 problem, 1 warning, 2 tips", with findings grouped under Content, Images and Links (a skipped heading level, an image without alt text, a link to a page that does not exist, a "Click here" link), each with a severity and priority badge and a "How to fix" line, and "19 checks OK" folded below](docs/images/seo-checks.png)
+![The SEO tab of a page: "1 problem, 1 warning, 2 tips", findings grouped under Content, Images and Links, each with a "How to fix" line such as "choose the page or file again with the link tool, or remove the link", and "19 checks OK" folded below](docs/images/seo-checks.png)
 
 *Maintained by [Restruct](https://github.com/restruct). If this module saves you time, you can
 [support ongoing maintenance](https://github.com/sponsors/restruct).*
 
-## Out of the box, a page has a description field and little else
+## What the Content field leaves out
 
-Silverstripe core gives a page a meta description and a free-form box for extra meta tags. There is
-no meta title separate from the page title, no robots setting per page, no canonical URL, no Open
-Graph, no structured data, and nothing that tells an editor whether a page will do well in search.
+A page can have an empty Content field while its Elemental blocks hold the entire article, and its template
+adds headings, images and links of its own. Checks that read the CMS fields do not see that text. This
+module renders the draft in-process and checks the HTML that comes out, so blocks and template output are
+checked along with the Content field.
 
-Advice that reads the CMS fields (the Content field, the title) misses what content blocks and
-templates add, so it judges a page no visitor or search engine ever sees. And advice packaged as a
-score or a focus keyword teaches editors to chase a number instead of fixing what is actually wrong.
+Out of the box, Silverstripe core gives editors a meta description and a free-form box for extra meta
+tags. There is no separate meta title, no robots setting per page, no canonical URL field, no Open Graph
+and no structured data.
 
-## What this module adds
+## Find and fix problems before publishing
 
-**For every page, in the head and the response headers**
-- **Meta title** separate from the page title, with the site name appended.
-- **Meta description** with a fallback from the page's content when the editor leaves it empty.
-- **Robots per page** (noindex, nofollow, nosnippet, noarchive) as a meta tag *and* an `X-Robots-Tag`
-  header; noindex pages are left out of the sitemap of
-  [wilr/silverstripe-googlesitemaps](https://github.com/wilr/silverstripe-googlesitemaps).
-- **Canonical URL**, self-referencing by default or pointed at another page or site, as a tag *and*
-  a `Link` header.
-- **Open Graph** and `twitter:card`, each with fallbacks down to a site-wide default image.
-- **Records shown on a page** (`/events/event/12`) describe themselves: title, description,
-  canonical, sharing and robots come from the record.
+Open the SEO tab of a page to see 23 checks on its saved draft, grouped by topic: titles, descriptions,
+headings, images, links, canonical, structured data and indexing. Each finding explains what to change and
+why. If a check does not apply to a page, you can ignore it for that page. Edit the meta title and
+description to see the search result preview update as you type.
 
-**Structured data (JSON-LD)** as one linked `@graph` per page: WebSite, Organization (from
-Settings), WebPage and BreadcrumbList, plus nodes you map in YAML from your own pages and
-DataObjects (events, vacancies, courses). Nodes that miss required properties are left out, and the
-editor is told which field to fill in.
+![Search preview above the editable title and description, with a title width indicator and character count](docs/images/search-preview.png)
 
-**SEO checks** on the rendered draft: 23 checks for titles, descriptions, headings, images, links,
-canonical, structured data and indexing. Each finding says what was found, how much it matters and
-how to fix it; an editor can mark a check as fine for this page. A search result preview updates
-while you type.
+## Review the whole site
 
-![The "Search and sharing" sub-tab: a search result preview with title, URL and description, its title width (471 of 600 px) and description length (139 characters), above the meta title and meta description fields](docs/images/search-preview.png)
+Use **Reports > SEO status** to filter pages by their findings or export a CSV. The report shows stored
+results: a page's result is brought up to date when an editor saves the page or opens it with an
+out-of-date result, and for every page when you run the site check (a queued job, or a sake task). Installing the module does not start one. Scheduling and the task
+options are in the [site report guide](docs/site-report.md#checking-the-whole-site).
 
-**Site report** under Reports: every page with its problems, warnings and tips, filters and a CSV
-export, and the site checked in the background with
-[symbiote/silverstripe-queuedjobs](https://github.com/symbiote/silverstripe-queuedjobs) or a sake task.
+## Set search and sharing metadata
 
-**AI suggestions (optional).** With [restruct/silverstripe-ai](https://github.com/restruct/silverstripe-ai)
-installed, editors can ask for three meta titles and three descriptions written from the rendered
-page. The editor picks one, or none; nothing is filled in automatically.
+Set a search title, description, sharing image, canonical URL and indexing preferences for each page. A
+page that shows a record on its own URL, such as an event detail page, can let that record supply the
+metadata ([records shown on a page](docs/records-shown-on-a-page.md)). Map records to JSON-LD in YAML; if
+required fields are missing, editors see what to complete ([structured data](docs/structured-data.md)).
 
-**Moving over from another SEO module** is a task with a dry run: it copies what has a home here
-from liveseo, hubertusanton, PlasticStudio (and Cyber-Duck), simpleseo and jellygnite, and reports
-the rest.
+- **Sitemap**: with wilr/silverstripe-googlesitemaps, pages set to noindex are left out of the
+  sitemap ([FAQ](docs/faq.md#does-it-generate-sitemapxml-or-robotstxt)).
+- **AI suggestions (optional)**: with restruct/silverstripe-ai, editors can ask for suggested titles and
+  descriptions and pick one; the page text is sent to the AI provider
+  ([what is sent, cost and privacy](docs/ai-suggestions.md)).
+- **Migration**: run a migration dry run to see which fields can be copied and which need review
+  ([supported modules](docs/migrating-from-other-modules.md#per-source-module)).
 
-## What it deliberately does not do
+## No score, no focus keyword
 
-- **No 0-100 score.** A score invites chasing the number, and it keeps outdated checks weighted.
-  The panel and the report count problems, warnings and tips instead.
-- **No focus keyword.** One keyphrase per page is an editorial device, not something search engines
-  use, and it is what most SEO scores are made of. Keyword density and word-count targets went with it.
-- **No readability score**, meta keywords or click-bait title advice: every dropped check and the
-  reason is in [docs/dropped-checks.md](docs/dropped-checks.md).
-- **No sitemap.xml, robots.txt or redirects.** Other modules own those; this one bridges to the
-  sitemap module.
+Checks count problems, warnings and tips. There is no overall score or focus keyword. See
+[check specifications](docs/checks/) and [checks we left out](docs/dropped-checks.md). Use separate tools
+for sitemaps, robots.txt and redirects.
 
-Each check has a short spec with its source in Google Search Central and the date it was last
-reviewed: [docs/checks/](docs/checks).
+## Comparing Silverstripe SEO modules
 
-## How it differs from other Silverstripe SEO modules
-
-Most Silverstripe SEO modules cover the head output: a meta title, Open Graph, sometimes structured
-data. Of those that advise editors, three ask for a focus keyword, one sums its findings into a
-score, and two read the rendered page for some of their checks. This module combines the head output, structured data
-mapped from existing records, checks on the rendered page with counts instead of a score, a
-site-wide report, and a migration task from five of the others. It is for Silverstripe 6 only.
-A fact-by-fact comparison: [docs/other-seo-modules.md](docs/other-seo-modules.md).
+Several Silverstripe SEO modules output metadata, and some advise editors; hubertusanton/silverstripe-seo
+and quinninteractive/silverstripe-seo also read the rendered page for some of their advice. This module
+puts head output, structured data mapped from existing records, checks on the rendered page and a
+site-wide report together, for Silverstripe 6 only. What each module covers:
+[Other Silverstripe SEO modules](docs/other-seo-modules.md).
 
 ## Technical
 
@@ -101,43 +86,60 @@ composer require restruct/silverstripe-seo
 vendor/bin/sake db:build --flush
 ```
 
-Recommended alongside it: [restruct/silverstripe-namedlinkfield](https://github.com/restruct/silverstripe-namedlinkfield)
-^3.1, which makes the canonical target one field ("a page of this site" or "a URL on another site").
+Optional: [restruct/silverstripe-namedlinkfield](https://github.com/restruct/silverstripe-namedlinkfield)
+3.1 or later makes the canonical target one field ("a page of this site" or "a URL on another site").
+Without it, the canonical is a page picker and a URL field.
 
-Put `$MetaTags` in the `<head>` of your page template, and set the site's base URL in `.env`, so
-canonical and `og:url` never take their host from the request:
+If your theme already outputs a title or metadata, check the
+[theme integration guide](docs/setup.md#theme-integration) first to avoid duplicate tags. Otherwise, put
+`$MetaTags` in the `<head>` of your page template.
+
+Set the allowed hosts and the base URL in `.env`. Canonical and `og:url` are absolute URLs, and in a web
+request Silverstripe takes their host from the request: `SS_ALLOWED_HOSTS` makes it refuse requests for any
+other host name. The site check run from sake or a queued job has no request and uses `SS_BASE_URL`.
 
 ```bash
+SS_ALLOWED_HOSTS="www.example.com"
 SS_BASE_URL="https://www.example.com"
 ```
 
 The fields appear on a new **SEO** tab of every page (sub-tabs **Checks**, **Search and sharing** and
 **Structured data**); the site-wide defaults are under **Settings > SEO**.
 
+### Check your first page
+
+Open a page in the CMS, select **SEO > Checks** and wait for the results. Then edit the meta description
+under **Search and sharing** and confirm the preview changes.
+
 ### Configuration
 
-Everything works without configuration. The settings most projects touch:
+After installation and theme setup, the following YAML overrides are optional. Put them in a config file
+of your project, such as `app/_config/seo.yml`:
 
 ```yml
 SilverStripe\CMS\Model\SiteTree:
-  # Between page title and site name
+  # Between page title and site name (default ' | ')
   seo_title_separator: ' - '
-  # noindex, nofollow on every page when the environment is not live
+  # noindex, nofollow on every page when the environment is not live (default false)
   seo_noindex_non_live: true
 
-# Switch a check off
+# Switch a check off; the keys are listed in docs/checks/
 Restruct\Silverstripe\SEO\Checks\CheckRunner:
   checks:
     thin-content:
       enabled: false
 ```
 
+`seo_noindex_non_live` changes the output only: the checks still treat a page as its own robots settings
+say. `thin-content` gives a tip when the rendered content area (by default `<main>`, else the body) has fewer than 50
+words; it is not a word-count target. Every setting is in [Configuration](docs/configuration.md).
+
 ### Documentation
 
 - [Installation and theme integration](docs/setup.md): the SEO tab, `$MetaTags` or your own `<title>`, switching output off
 - [Configuration](docs/configuration.md): every setting, Settings > SEO, the sharing image, values decided in code
 - [Canonical URLs](docs/canonical-urls.md)
-- [Records shown on a page](docs/records-shown-on-a-page.md): `setSeoSubject()` for holder pages
+- [Records shown on a page](docs/records-shown-on-a-page.md): `setSeoSubject()` on the controller
 - [Structured data](docs/structured-data.md): mapping records in YAML, the organisation, required properties
 - [SEO checks](docs/seo-checks.md): the panel, when checks run, the catalogue, writing your own check
 - [Site report](docs/site-report.md): permissions, checking the whole site
@@ -155,4 +157,4 @@ A new or changed check comes with its spec in `docs/checks/` and a test; how to 
 
 ### Licence
 
-MIT, see [LICENSE](LICENSE). Written from scratch; no code from other SEO modules is included.
+MIT, see [LICENSE](LICENSE).
