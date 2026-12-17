@@ -1,9 +1,10 @@
 {
   "name": "seo-browser-tests",
   "private": true,
-  "description": "Playwright browser tests for restruct/silverstripe-seo against a Silverstripe 6 host. Run them through the shared runner (tools/browser/run.sh) or in CI (.github/workflows/browser-tests.yml).",
+  "description": "Playwright browser tests for restruct/silverstripe-seo against a Silverstripe 6 host. Run them through the shared runner (tools/browser/run.sh) or in CI (.github/workflows/browser-tests.yml). The same harness generates the README screenshots in docs/images/ from the fixtures in fixtures/: see screenshots/README.md.",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "screenshots": "playwright test --config=screenshots/playwright.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0"
